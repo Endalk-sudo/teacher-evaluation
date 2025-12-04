@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- Teacher Evaluation System - Main HTML Document -->
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="student.css">
+    <title>Teacher Evaluation System</title>
+</head>
+
+<body>
+
+    <header class="header-container">
+        <div class="app-name">
+            <a href="/">
+                <span>🧑‍🏫 T-E System</h1>
+            </a>
+        </div>
+
+        <div class="profile-container">
+            <div class="profile">
+                <div class="img-layer">
+                    <img class="img" src="../img/profile.png">
+                </div>
+                <span>Endalk
+                    <ul class="profile-items">
+                        <li class="profile-item"><a class="profile-link" href="/auth/login.html">Log-In</li></a>
+                        <li class="profile-item"><a class="profile-link" href="/auth/register.html">Register</a></li>
+                        <li class="profile-item"><a class="profile-link" href="">Profile</a></li>
+                        <li class="profile-item"><a class="profile-link" href="">Contact Us</a></li>
+                    </ul>
+                </span>
+            </div>
+        </div>
+    </header>
+
+    
+    <section class="main-content">
+       
+        <aside class="sidebar">
+           
+            <ul class="nav-list">
+                <!-- Student role  -->
+                <li class="nav-item">
+                    <input type="checkbox" id="role-student" name="user-role" value="student">
+                    <label for="role-student" class="dropdown-toggle"><strong>Student</strong></label>
+                    <ul class="dropdown-menu">
+                        <li class="menu-item"><a href="" class="menu-link">Dashboard (Home)</a></li>
+                        <li class="menu-item"><a href="" class="menu-link">My Teachers & Classes</a></li>
+                        <li class="menu-item"><a href="" class="menu-link">Submit Evaluations</a></li>
+                        <li class="menu-item"><a href="" class="menu-link">Evaluation Deadlines</a></li>
+                        <li class="menu-item"><a href="" class="menu-link">Submitted Evaluations</a></li> 
+                    </ul>
+                </li>
+
+                <!-- Teacher role -->
+                <li class="nav-item">
+                    <input type="checkbox" id="role-teacher" name="user-role" value="teacher">
+                    <label for="role-teacher" class="dropdown-toggle"><strong>Teacher</strong></label>
+                    <ul class="dropdown-menu">
+                        <li class="menu-item"><a href="" class="menu-link">Dashboard (Home)</a></li>
+                        <li class="menu-item"><a href="" class="menu-link">My Evaluation Results</a></li>
+                        <li class="menu-item"><a href="" class="menu-link">My Classes</a></li>
+                    </ul>
+                </li>
+
+                <!-- Administrator role -->
+                <li class="nav-item">
+                    <input type="checkbox" id="role-admin" name="user-role" value="admin">
+                    <label for="role-admin" class="dropdown-toggle"><strong>Administrator</strong></label>
+
+                    <ul class="dropdown-menu">
+                        <li class="menu-item"><a href="" class="menu-link">Dashboard (Home)</a></li>
+                        <li class="menu-item"><a href="" class="menu-link">Manage Evaluations</a></li>
+                        <li class="menu-item"><a href="" class="menu-link">View Reports & Analytics</a></li>
+                        <li class="menu-item"><a href="" class="menu-link">User Management</a></li>
+                        <li class="menu-item"><a href="" class="menu-link">System Settings</a></li>
+                        <li class="menu-item"><a href="" class="menu-link">Help & Admin Guide</a></li>
+                        <li class="menu-item"><a href="" class="menu-link">Account Settings</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </aside>
+
+        <main class="student-page">
+            <h1 class="student-welcome-message">Welcome Abebe, 👋 Hey</h1>
+            <div class="student-profile-detaile-container">
+                <div class="student-profile-content">
+                    <p>Abebe Kebede</p>
+                    <p>WDU124524</p>
+                    <p>Software Engineering</p>
+                </div>
+                <div class="student-profile-img-layer">
+                    <img src="../img/profile-image.jpg" alt="">
+                </div>
+            </div>
+
+            <div class="evaluation-list-container">
+                <h3>List of Evaluation</h3>
+                <div class="evaluation-lists">
+                    <div class="evaluation-card">
+                        <p>Web development teacher Tesfaye</p>
+                        <button class="evaluate-btn">Evaluate</button>
+                    </div>
+                    <div class="evaluation-card">
+                        <p>Web development teacher Tesfaye</p>
+                        <button class="evaluate-btn">Evaluate</button>
+                    </div>
+                    <div class="evaluation-card">
+                        <p>Web development teacher Tesfaye</p>
+                        <button class="evaluate-btn">Evaluate</button>
+                    </div>
+                    <div class="evaluation-card">
+                        <p>Web development teacher Tesfaye</p>
+                        <button class="evaluate-btn">Evaluate</button>
+                    </div>
+                    <div class="evaluation-card">
+                        <p>Web development teacher Tesfaye</p>
+                        <button class="evaluate-btn">Evaluate</button>
+                    </div>
+                    <div class="evaluation-card">
+                        <p>Web development teacher Tesfaye</p>
+                        <button class="evaluate-btn">Evaluate</button>
+                    </div>
+                    <div class="evaluation-card">
+                        <p>Web development teacher Tesfaye</p>
+                        <button class="evaluate-btn">Evaluate</button>
+                    </div>
+                    <div class="evaluation-card">
+                        <p>Web development teacher Tesfaye</p>
+                        <button class="evaluate-btn">Evaluate</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </section>
+
+    <footer>
+        <p>There is NO copy right</p>
+    </footer>
+</body>
+
+</html>

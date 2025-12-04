@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="register-style.css">
+    <title>register</title>
+</head>
+<body>
+    <header class="header-container">
+        <div class="app-name">
+            <a href="../index.html">
+                <span>🧑‍🏫 T-E System</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="register-main">
+        <div class="register-container">
+            <h1>Register</h1>
+            <form id="register-form">
+                <div class="input-field">
+                    <label for="username">Username (ID)</label>
+                    <input type="text" id="username" name="username" >
+                    <div class="error"></div>
+                </div>
+                <div class="input-field">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" >
+                    <div class="error"></div>
+                </div>
+                <div class="input-field">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" >
+                    <div class="error"></div>
+                </div>
+                <div class="input-field">
+                    <label for="confirm-password">Confirm Password</label>
+                    <input type="password" id="confirm-password" name="confirm-password" >
+                    <div class="error"></div>
+                </div>
+                <button type="submit" class="register-btn">Register</button>
+            </form>
+            <p class="login-link">Already have an account? <a href="login.html">Login here</a></p>
+        </div>
+    </main>
+
+    <footer>
+        <p>There is NO copy right</p>
+    </footer>
+
+    <script src="register-script.js"></script>
+</body>
+</html>
