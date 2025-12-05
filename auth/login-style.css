@@ -1,11 +1,23 @@
 /* Login page specific styles */
 
 body {
-    background-color: rgb(111, 111, 194);
     margin: 0;
     padding: 0;
-    
+    box-sizing: border-box;
 }
+
+
+:root {
+  --primary-black: #000000;
+  --primary-white: #ffffff;
+  --white-variant-1: #f5f5f5;
+  --white-variant-2: #e0e0e0;
+  --white-variant-3: #d3d3d3;
+  --secondary-gray: #808080;
+  --light-gray: #cccccc;
+  --dark-gray: #333333;
+}
+
 
 .login-main {
     display: flex;
@@ -13,10 +25,11 @@ body {
     align-items: center;
     min-height: 100vh ;
     padding: 20px;
+    background-color: var(--white-variant-1);
 }
 
 .login-container {
-    background-color: rgb(31, 31, 120);
+    color: var(--primary-black);
     padding: 40px;
     border-radius: 12px;
     box-shadow: 0px 0px 24px rgb(0,0,0,0.3);
@@ -26,7 +39,6 @@ body {
 }
 
 .login-container h1 {
-    color: white;
     font-size: 2.5em;
     margin-bottom: 30px;
 }
@@ -38,7 +50,6 @@ body {
 
 .input-field label {
     display: block;
-    color: white;
     font-size: 1.1em;
     margin-bottom: 5px;
     font-weight: 600;
@@ -47,22 +58,20 @@ body {
 .input-field input {
     width: 100%;
     padding: 12px;
-    border: 1px solid #ccc;
     border-radius: 5px;
     font-size: 1em;
-    box-sizing: border-box;
+    border: none;
+    box-shadow: 0 0 5px rgb(0,0,0,0.3);
 }
 
-.input-field input:focus {
-    outline: none;
-    border-color: #38A169;
-    box-shadow: 0 0 5px rgba(56, 161, 105, 0.5);
+.input-field input:hover {
+    box-shadow: 0 1px 8px rgb(0,0,0,0.3);
 }
 
 .login-btn {
     width: 100%;
     padding: 12px;
-    background-color: #38A169;
+    background-color: var(--primary-black);
     color: white;
     border: none;
     border-radius: 5px;
@@ -70,23 +79,34 @@ body {
     font-weight: 600;
     cursor: pointer;
     transition: background-color 0.3s;
+    margin-top: 1.2rem;
+    box-shadow: 0 0 24px rgb(0,0,0,0.3);
+    transition: all 0.3s ease-in-out;
 }
 
 .login-btn:hover {
-    background-color: #2F855A;
+    transform: translateY(-3px);
+}
+
+.login-btn:active {
+    transform: translateY(0);
 }
 
 .register-link {
     margin-top: 20px;
-    color: white;
+    color: var(--secondary-gray);
     font-size: 1em;
 }
 
 .register-link a {
-    color: #38A169;
+    color: var(--primary-black);
     text-decoration: none;
 }
 
 .register-link a:hover {
     text-decoration: underline;
+}
+
+.error{
+    margin-top: 5px;
 }

@@ -4,9 +4,20 @@
     box-sizing: border-box;
 }
 
+:root {
+  --primary-black: #000000;
+  --primary-white: #ffffff;
+  --white-variant-1: #f5f5f5;
+  --white-variant-2: #e0e0e0;
+  --white-variant-3: #d3d3d3;
+  --secondary-gray: #808080;
+  --light-gray: #cccccc;
+  --dark-gray: #333333;
+}
+
 body{
     font-family: sans-serif;
-    color: white;
+    color: var(--primary-black);
     padding-top: 100px; /* Header height + some spacing */
 }
 
@@ -16,7 +27,7 @@ body{
 /* header style start */
 /* Fixed header that stays at the top of the page */
 header{
-    background-color: #2C5282;
+    background-color: var(--white-variant-1);
     height: 100px;
     padding: 30px;
     display: flex;
@@ -27,20 +38,21 @@ header{
     left: 0;
     width: 100%;
     z-index: 1000;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    box-shadow: 0px 2px 7px rgba(0,0,0,0.3);
 }
 
 
 .app-name a{
-    color: white;
+    color: var(--primary-black);
     text-decoration: none;
     font-weight: 700;
     font-size: 2rem;
     padding: 6px;
+    
 }
 
 .app-name a:hover{
-    border-bottom: 2px solid white;
+    border-bottom: 2px solid var(--primary-black);
 }
 
 
@@ -51,7 +63,7 @@ header{
     align-items: center;
     padding: 5px 10px;
     border-radius: 12px;
-    background-color: #245ca0;
+    background-color: var(--white-variant-1);
     box-shadow: 0px 1px 4px rgb(0,0,0,0.2);
 }
 
@@ -72,29 +84,28 @@ header{
 
 .profile-items{
     display: none;  
-    background-color: #245ca0;
+    background-color: var(--white-variant-1);
     list-style: none;
 }
 
 
 
 .profile-items .profile-link{
+    display: block;
     text-decoration: none;
-    color: white;
-}
-
-
-.profile-items .profile-item{
+    color: var(--primary-black);
     padding: 10px 20px;
 }
 
+
+
 .profile-items .profile-item:hover{
-    background-color: #4472aa;
+    background-color: var(--white-variant-2);
 }
 
 .profile span{
     padding: 10px;
-    font-weight: 600;
+    font-weight: 600;;
 }
 
 
@@ -121,56 +132,46 @@ header{
     min-height: 100vh;
     display: flex;
     gap: 30px;
-    background-color: rgb(111, 111, 194);
+    background-color: var(--primary-white);
 }
 
 .main-content aside{
+    margin-bottom: 20px;
     position: sticky;
-    top: 100px; /* Distance from top when it becomes sticky */
+    top: 120px; 
     width: 300px;
-    background-color: rgb(31, 31, 120);
-    box-shadow: 0px 0px 24px rgb(0,0,0,0.3);
+    background-color: var(--white-variant-1);
     max-height: 100vh;
+    border-radius: 0px 12px 12px 0px;
+    box-shadow: 0px 0px 16px rgb(0,0,0,0.2);
 }
+
 .main-content main{ 
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
     flex: 1;
     margin: 20px 0px 20px 0px;
     border-radius: 12px 0px 0px 12px;
-    background-color: rgb(31, 31, 120);
-    box-shadow: 0px 0px 24px rgb(0,0,0,0.3);
+    /* background-color: var(--white-variant-1);
+    box-shadow: 0px 0px 16px rgb(0,0,0,0.2); */
 }
 
 /* main style end */
 
-/* aside dropdown styles - Controls the collapsible navigation menus */
-.sidebar .dropdown-menu {
-    display: none;
-}
+/* aside dropdown styles */
 
-.sidebar input[type="checkbox"] {
-    display: none;
-}
 
-.sidebar input[type="checkbox"]:checked ~ .dropdown-menu {
-    display: block;
-}
-
-.sidebar .dropdown-toggle {
-    cursor: pointer;
+.sidebar .aside-menu-lable {
     display: block;
     padding: 10px 15px;
-    background-color: rgba(255, 255, 255, 0.1);
     border-radius: 5px;
-    margin: 5px 0;
     transition: background-color 0.3s;
 }
 
-.sidebar .dropdown-toggle:hover {
-    background-color: rgba(255, 255, 255, 0.2);
-}
 
 .sidebar .nav-list,
-.sidebar .dropdown-menu {
+.sidebar .aside-menu {
     list-style: none;
     margin: 0;
     padding: 0;
@@ -182,7 +183,8 @@ header{
 }
 
 .sidebar .menu-item {
-    padding-left: 40px;
+    margin: 0 40px;
+    margin-bottom: 10px;
     font-size: 0.9em;
     position: relative;
 }
@@ -192,50 +194,52 @@ header{
     content: "👉";
     top: 50% ;
     transform: translateY(-50%);
-    left: 15px;
+    left: -25px;
 }
 
 .sidebar .menu-link {
     display: block;
     padding: 8px 15px;
-    color: white;
+    color: var(--dark-gray);
     text-decoration: none;
     border-radius: 3px;
     transition: background-color 0.3s;
-    border-left: 1px solid white;
+    border-left: 1px solid var(--primary-black);
     box-shadow: 0px 1px 3px rgb(0,0,0,0.2);
 }
 
 .sidebar .menu-link:hover {
-    background-color: rgba(255, 255, 255, 0.1);
+    background-color: var(--white-variant-3);
+    border-left: 2px solid var(--primary-black);
+    box-shadow: 0px 1px 3px rgb(0,0,0,0.5);
 }
 
 
 /* main content sections */
 .content-section {
     padding: 30px;
-    margin-bottom: 20px;
-    background-color: rgba(255, 255, 255, 0.05);
-    border-radius: 10px;
-    border: 1px solid #38A169;
+    background-color: var(--white-variant-1);
+    border-radius: 10px 0px 0px 10px;
+    border: 1px solid var(--dark-gray);
+    box-shadow: 0px 0px 6px rgb(0,0,0,0.1);
 }
 
 .content-section h1 {
-    color: #149b53;
+    color: var(--primary-black);
     font-size: 2.5em;
     margin-bottom: 20px;
     text-align: center;
 }
 
 .content-section h2 {
-    color: #16b35f;
+    color: var(--secondary-gray);
     font-size: 2em;
     margin-bottom: 15px;
     padding-bottom: 10px;
 }
 
 .content-section h3 {
-    color: white;
+    color: var(--secondary-gray);
     font-size: 1.4em;
     margin: 20px 0 10px 0;
 }
@@ -257,7 +261,7 @@ header{
 }
 
 .content-section li strong {
-    color: white;
+    color: var(--primary-black);
 }
 
 .content-section ul ul {
@@ -265,22 +269,23 @@ header{
     padding-left: 30px;
 }
 
-aside ul li ul li a {
+/* aside ul li ul li a {
     text-decoration: none;
     color: white;
-}
-
-
-
-/* footer style start - Bottom section of the page */
-
-footer{
-    background-color: #2C5282;
-    height: 200px;
-    width: 100%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
+    } */
+    
+    
+    
+    /* footer style start - Bottom section of the page */
+    
+    footer{
+        background-color: var(--white-variant-1);
+        height: 200px;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        box-shadow: 0px 0px 8px rgb(0,0,0,0.3);
 }
 
 /* footer style end */
