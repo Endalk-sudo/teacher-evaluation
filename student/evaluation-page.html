@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="../style.css">
-    <link rel="stylesheet" href="evaluation-page.html.css">
+    <link rel="stylesheet" href="evaluation-page.css">
     <title>Evaluation page</title>
 </head>
 <body>
@@ -31,11 +31,32 @@
             </div>
         </div>
     </header>
-    <main class="evaluatation-page">
-        <section>Evaluate ,Mr Tesfaye</section>
-        <section></section>
-        <section></section>
-        <section class="comment-section"></section>
+    <main class="evaluation-form-container">
+        <h1>Evaluate Teacher: Mr. Tesfaye Assefa - Database Systems</h1>
+        <form class="evaluation-form">
+            <div class="form-section">
+                <h2>Teaching Skills</h2>
+                <div class="rating-group">
+                    <label for="clarity">Clarity of Explanation:</label>
+                    <div class="stars">
+                        <input type="radio" id="clarity-5" name="clarity" value="5"><label for="clarity-5">5</label>
+                        <input type="radio" id="clarity-4" name="clarity" value="4"><label for="clarity-4">4</label>
+                        <input type="radio" id="clarity-3" name="clarity" value="3"><label for="clarity-3">3</label>
+                        <input type="radio" id="clarity-2" name="clarity" value="2"><label for="clarity-2">2</label>
+                        <input type="radio" id="clarity-1" name="clarity" value="1"><label for="clarity-1">1</label>
+                    </div>
+                </div>
+                
+                
+            </div>
+
+            <div class="form-section comment-section">
+                <h2>Additional Comments</h2>
+                <textarea name="comments" rows="6" placeholder="Share your detailed feedback here..."></textarea>
+            </div>
+
+            <button type="submit" class="submit-evaluation-btn">Submit Evaluation</button>
+        </form>
     </main>
 </body>
 </html>

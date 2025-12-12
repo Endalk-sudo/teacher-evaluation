@@ -1,123 +1,185 @@
-*{
+* {
     padding: 0;
     margin: 0;
     box-sizing: border-box;
 }
 
-
-.student-page{
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-areas: 
-    "w w p"
-    "l l l";
-    gap: 2rem;
+.student-page {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 100%;
+    gap: 2.5rem;
     padding: 2rem;
 }
 
-
-
-.student-welcome-message{
-    font-size: 4rem;
+.student-welcome-message {
+    font-size: 3rem;
     grid-area: w;
     align-self: center;
-    justify-self: center;
-
+    justify-self: start;
+    color: var(--primary-black);
 }
 
-
-
-.student-profile-detaile-container{
+.student-profile-detaile-container {
     grid-area: p;
-    min-height: 350px;
-    padding: 0px 3rem;
+    height: auto;
+    padding: 1.5rem 2rem;
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
+    justify-content: space-around;
     align-items: center;
     border-radius: 12px;
-    box-shadow: 0px 4px 16px rgb(0,0,0, 0.3);
+    background-color: var(--white-variant-1);
+    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
+    text-align: center;
 }
 
-.student-profile-detaile-container p{
-    margin-bottom: 0.8rem;
+.student-profile-detaile-container p {
+    margin-bottom: 0.5rem;
     font-family: sans-serif;
-    font-size: 1.2rem;
+    font-size: 1.1rem;
+    color: var(--dark-gray);
 }
 
-.student-profile-detaile-container p:nth-child(1){
+.student-profile-detaile-container p:nth-child(1) {
     font-weight: bold;
+    font-size: 1.4rem;
+    color: var(--primary-black);
+    margin-bottom: 1rem;
 }
 
-.student-profile-detaile-container p:nth-child(2){
-    font-weight: bold;
-    color: rgb(192, 192, 192);
+.student-profile-detaile-container p:nth-child(2),
+.student-profile-detaile-container p:nth-child(3),
+.student-profile-detaile-container p:nth-child(4),
+.student-profile-detaile-container p:nth-child(5) {
+    font-weight: 500;
+    color: var(--secondary-gray);
 }
 
-.student-profile-detaile-container p:nth-child(3){
-   color: rgb(192, 192, 192);
-}
-
-.student-profile-img-layer{
-    width: 300px;
-    height: 300px;
+.student-profile-img-layer {
+    width: 150px;
+    height: 150px;
     border-radius: 50%;
     overflow: hidden;
-    border: 2px solid white;
-    box-shadow: 1px 4px 12px rgb(0,0,0, 0.3);
+    border: 3px solid var(--primary-white);
+    box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.2);
+    margin-top: 1.5rem;
 }
 
-.student-profile-img-layer img{
+.student-profile-img-layer img {
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
 
-
-.evaluation-list-container{
+.evaluation-list-container {
     grid-area: l;
 }
 
-.evaluation-list-container h3{
-    margin-bottom: 2rem;
+.evaluation-list-container h3 {
+    margin-bottom: 1.5rem;
+    color: var(--primary-black);
+    font-size: 1.8rem;
+    text-align: center;
 }
 
-.evaluation-lists{
+.evaluation-lists {
     display: flex;
     flex-direction: column;
-    gap: 2rem;
+    gap: 1.2rem;
 }
 
-.evaluation-lists .evaluation-card{
-    border: 1px solid gray;
-    padding: 20px;
+.evaluation-lists .evaluation-card {
+    border: none;
+    padding: 1.2rem 1.5rem;
     border-radius: 8px;
-    box-shadow: 1px 2px 8px rgb(0,0,0, 0.3);
+    background-color: var(--primary-white);
+    box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.1);
     display: flex;
     justify-content: space-between;
     align-items: center;
 }
 
-.evaluation-card p{
-    font-size: 1.2rem;
-    color: antiquewhite;
+.evaluation-card p {
+    font-size: 1.1rem;
+    color: var(--primary-black);
+    font-weight: 500;
 }
 
-.evaluation-card .evaluate-btn{
-    padding: 12px 15px;
-    border-radius: 8px;
+.evaluation-card .evaluate-btn {
+    padding: 0.6rem 1rem;
+    border-radius: 6px;
     border: none;
-    color: blue;
-    font-size: 1.2rem;
-    font-weight: bold;
-    box-shadow: 0px 0px 8px white;
+    background-color: #000000;
+    color: var(--primary-white);
+    font-size: 1rem;
+    font-weight: 600;
+    box-shadow: 0px 1px 4px rgba(0, 0, 0, 0.2);
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    display: inline-block;
 }
 
-.evaluation-card .evaluate-btn:hover{
-    transform: translateY(-3px);
+.evaluation-card .evaluate-btn a {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+    padding: 0;
 }
 
-.evaluation-card .evaluate-btn:active{
+.evaluation-card .evaluate-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0px 2px 6px rgba(0, 0, 0, 0.3);
+    background-color: #1f1f1f;
+}
+
+.evaluation-card .evaluate-btn:active {
     transform: translateY(0);
+    box-shadow: 0px 1px 4px rgba(0, 0, 0, 0.2);
+    background-color: rgb(43, 43, 43);
+}
+
+/* Responsive adjustments for smaller screens */
+@media (max-width: 768px) {
+    .student-page {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "p"
+            "w"
+            "l";
+        gap: 1.5rem;
+    }
+
+    .student-welcome-message {
+        font-size: 2.5rem;
+        justify-self: center;
+        text-align: center;
+    }
+
+    .student-profile-detaile-container {
+        padding: 1.5rem;
+    }
+
+    .student-profile-img-layer {
+        width: 120px;
+        height: 120px;
+    }
+
+    .evaluation-list-container h3 {
+        font-size: 1.5rem;
+    }
+
+    .evaluation-lists .evaluation-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.8rem;
+    }
+
+    .evaluation-card .evaluate-btn {
+        width: 100%;
+        text-align: center;
+    }
 }
