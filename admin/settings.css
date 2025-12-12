@@ -1,6 +1,6 @@
 /* Admin Settings Page Styles */
 
-.admin-page {
+.admin-settings-main {
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -12,14 +12,14 @@
     box-shadow: 0px 0px 16px rgb(0, 0, 0, 0.2);
 }
 
-.admin-page h1 {
+.admin-settings-main h1 {
     color: var(--primary-black);
     font-size: 2.5em;
     margin-bottom: 20px;
     text-align: center;
 }
 
-.admin-page p {
+.admin-settings-main p {
     line-height: 1.6;
     margin-bottom: 15px;
     font-size: 1.1em;

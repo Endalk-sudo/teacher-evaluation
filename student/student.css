@@ -4,7 +4,7 @@
     box-sizing: border-box;
 }
 
-.student-page {
+.student-dashboard-main {
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -144,7 +144,7 @@
 
 /* Responsive adjustments for smaller screens */
 @media (max-width: 768px) {
-    .student-page {
+    .student-dashboard-main {
         grid-template-columns: 1fr;
         grid-template-areas:
             "p"

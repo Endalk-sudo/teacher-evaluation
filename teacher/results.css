@@ -1,6 +1,6 @@
 /* Teacher Results Page Styles */
 
-.teacher-page {
+.teacher-results-main {
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -12,14 +12,14 @@
     box-shadow: 0px 0px 16px rgb(0, 0, 0, 0.2);
 }
 
-.teacher-page h1 {
+.teacher-results-main h1 {
     color: var(--primary-black);
     font-size: 2.5em;
     margin-bottom: 20px;
     text-align: center;
 }
 
-.teacher-page p {
+.teacher-results-main p {
     line-height: 1.6;
     margin-bottom: 15px;
     font-size: 1.1em;

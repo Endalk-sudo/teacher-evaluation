@@ -1,4 +1,13 @@
 /* General styles for the evaluation form page */
+.student-evaluation-main {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    flex: 1;
+    margin: 20px 0px 20px 0px;
+    border-radius: 12px 0px 0px 12px;
+}
+
 .evaluation-form-container {
     max-width: 800px;
     margin: 40px auto;
