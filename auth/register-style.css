@@ -20,7 +20,7 @@ body {
 
 .register-main {
     display: flex;
-    justify-content: center;
+    justify-content: space-evenly; 
     align-items: center;
     min-height: 100vh ; 
     padding: 20px;
@@ -31,7 +31,7 @@ body {
     color: var(--primary-black);
     padding: 40px;
     border-radius: 12px;
-    box-shadow: 0px 0px 24px rgb(0,0,0,0.3);
+    box-shadow: 0px 8px 8px rgb(0, 0, 0, 0.1),0px 24px 24px rgb(0, 0, 0, 0.1);
     width: 100%;
     max-width: 400px;
     text-align: center;
@@ -109,3 +109,31 @@ body {
 .error{
     margin-top: 5px;
 }
+
+
+.student-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    background-color: var(--white-variant-2);
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0px 4px 4px rgb(0, 0, 0, 0.2),0px 12px 12px rgb(0, 0, 0, 0.2);
+}
+
+.student-container ul{
+    list-style-position: inside;
+    list-style-type: none;
+    padding: 0;
+    margin: 0;
+    text-align: left;
+    font-size: 1.1em;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.student-container ul li::marker{
+    content: "✅";
+}
+
