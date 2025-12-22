@@ -128,15 +128,58 @@
         </aside>
 
         <main class="teacher-settings-main">
-            <h1>Settings</h1>
-            <p>Manage your account settings here.</p>
-            <p>Feature under development.</p>
+            <div class="page-header">
+                <h1>Account Settings</h1>
+                <p>Manage your profile information.</p>
+            </div>
+
+            <div class="content-section settings-container">
+                <h2>Profile Information</h2>
+                <form id="profile-form">
+                    <div class="form-group">
+                        <label for="teacher-id">Teacher ID (Read only)</label>
+                        <input type="text" id="teacher-id" class="form-control" readonly disabled>
+                    </div>
+                    <div class="form-group">
+                        <label for="teacher-name">Full Name</label>
+                        <input type="text" id="teacher-name" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="teacher-email">Email Address</label>
+                        <input type="email" id="teacher-email" class="form-control" required>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="content-section password-container" style="margin-top: 20px;">
+                <h2>Change Password</h2>
+                <form id="password-form">
+                    <div class="form-group">
+                        <label for="current-pass">Current Password</label>
+                        <input type="password" id="current-pass" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label for="new-pass">New Password</label>
+                        <input type="password" id="new-pass" class="form-control">
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn-secondary" onclick="alert('Password change simulated.')">Update
+                            Password</button>
+                    </div>
+                </form>
+            </div>
         </main>
     </section>
 
     <footer>
         <p>There is NO copy right</p>
     </footer>
+    <script src="../admin/data-store.js"></script>
+    <script src="settings.js"></script>
 </body>
 
 </html>

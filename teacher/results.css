@@ -5,23 +5,141 @@
     flex-direction: column;
     gap: 20px;
     flex: 1;
-    margin: 20px 0px 20px 0px;
-    border-radius: 12px;
-    padding: 30px;
+    margin: 20px 0px;
+}
+
+.page-header {
     background-color: var(--white-variant-1);
-    box-shadow: 0px 0px 16px rgb(0, 0, 0, 0.2);
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0px 2px 8px rgba(0,0,0,0.1);
+}
+.page-header h1 {
+    margin-bottom: 5px;
 }
 
-.teacher-results-main h1 {
-    color: var(--primary-black);
-    font-size: 2.5em;
+/* Common Content Section */
+.content-section {
+    background-color: var(--white-variant-1);
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0px 2px 8px rgba(0,0,0,0.1);
+}
+
+.content-section h2 {
+    font-size: 1.5em;
     margin-bottom: 20px;
-    text-align: center;
+    border-bottom: 2px solid var(--white-variant-2);
+    padding-bottom: 10px;
 }
 
-.teacher-results-main p {
-    line-height: 1.6;
-    margin-bottom: 15px;
-    font-size: 1.1em;
+/* Filters */
+.filters-container {
+    display: flex;
+    gap: 20px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.form-control {
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid var(--secondary-gray);
+    min-width: 200px;
+    font-size: 1em;
+}
+
+.btn-secondary {
+    padding: 10px 20px;
+    background-color: white;
+    border: 1px solid var(--primary-black);
+    color: var(--primary-black);
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s;
+}
+
+.btn-secondary:hover {
+    background-color: var(--primary-black);
+    color: white;
+}
+
+/* Performance Summary (Progress Bars) */
+.criteria-container {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.criteria-row {
+    margin-bottom: 10px;
+}
+
+.criteria-info {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+    font-weight: 600;
+}
+
+.progress-bar-bg {
+    width: 100%;
+    height: 12px;
+    background-color: var(--white-variant-2);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.progress-bar-fill {
+    height: 100%;
+    background-color: #2ecc71; /* Green */
+    border-radius: 6px;
+    transition: width 0.5s ease-in-out;
+}
+
+/* Feedback List */
+.feedback-list-full {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.feedback-item {
+    background-color: var(--primary-white);
+    padding: 15px;
+    border-radius: 8px;
+}
+
+.feedback-meta {
+    font-size: 0.9em;
+    margin-bottom: 10px;
+    color: var(--dark-gray);
+}
+
+.text-muted {
+    color: var(--secondary-gray);
+}
+
+.feedback-content p {
+    font-style: italic;
+    line-height: 1.5;
+}
+
+.feedback-divider {
+    border: 0;
+    border-top: 1px solid var(--white-variant-2);
+    margin-top: 20px;
+}
+
+.no-data {
     text-align: center;
+    color: var(--secondary-gray);
+    padding: 20px;
 }

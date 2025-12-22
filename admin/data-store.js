@@ -65,8 +65,32 @@ const DefaultData = {
     assignments: [ 
         // Mock assignment linking Students to Courses/Teachers
         // status: Pending, Completed
-        { id: "ASG-1", studentId: "ATR/1012/13", courseId: "CS-205", teacherId: "INS-001", status: "Pending" },
-        { id: "ASG-2", studentId: "ATR/2301/14", courseId: "SE-301", teacherId: "INS-002", status: "Completed" }
+        { id: "ASG-1", studentId: "ATR/1012/13", courseId: "CS-205", teacherId: "INS-001", status: "Completed" },
+        { id: "ASG-2", studentId: "ATR/2301/14", courseId: "SE-301", teacherId: "INS-002", status: "Completed" },
+        { id: "ASG-3", studentId: "ATR/2301/14", courseId: "CS-101", teacherId: "INS-001", status: "Pending" },
+        { id: "ASG-4", studentId: "ATR/1100/13", courseId: "CS-205", teacherId: "INS-001", status: "Completed" }
+    ],
+    evaluationResults: [
+        {
+            id: "RES-1",
+            assignmentId: "ASG-1",
+            teacherId: "INS-001",
+            courseId: "CS-205",
+            periodId: "EP-2016-2",
+            ratings: { "crt-1": 5, "crt-2": 4, "crt-3": 5, "crt-4": 4 },
+            comment: "Dr. Bekele is amazing! He explains complex topics very clearly.",
+            submittedAt: "2024-06-15"
+        },
+        {
+            id: "RES-2",
+            assignmentId: "ASG-4",
+            teacherId: "INS-001",
+            courseId: "CS-205",
+            periodId: "EP-2016-2",
+            ratings: { "crt-1": 4, "crt-2": 3, "crt-3": 5, "crt-4": 5 },
+            comment: "Great course, but sometimes goes a bit too fast.",
+            submittedAt: "2024-06-18"
+        }
     ]
 };
 
@@ -86,6 +110,7 @@ const DataStore = {
         localStorage.setItem('teEval_periods', JSON.stringify(data.evaluationPeriods));
         localStorage.setItem('teEval_criteria', JSON.stringify(data.evaluationCriteria));
         localStorage.setItem('teEval_assignments', JSON.stringify(data.assignments));
+        localStorage.setItem('teEval_results', JSON.stringify(data.evaluationResults));
     },
 
     reset: function() {
@@ -106,6 +131,7 @@ const DataStore = {
     getPeriods: () => JSON.parse(localStorage.getItem('teEval_periods')) || DefaultData.evaluationPeriods,
     getCriteria: () => JSON.parse(localStorage.getItem('teEval_criteria')) || DefaultData.evaluationCriteria,
     getAssignments: () => JSON.parse(localStorage.getItem('teEval_assignments')) || DefaultData.assignments,
+    getEvaluationResults: () => JSON.parse(localStorage.getItem('teEval_results')) || DefaultData.evaluationResults,
 
     // --- Actions ---
     
@@ -190,6 +216,13 @@ const DataStore = {
         let list = this.getCriteria();
         list = list.map(c => c.id === updated.id ? updated : c);
         localStorage.setItem('teEval_criteria', JSON.stringify(list));
+    },
+    
+    // Evaluation Results
+    addEvaluationResult: function(result) {
+        const results = this.getEvaluationResults();
+        results.push(result);
+        localStorage.setItem('teEval_results', JSON.stringify(results));
     }
 };
 

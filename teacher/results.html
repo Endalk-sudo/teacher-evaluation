@@ -128,15 +128,51 @@
         </aside>
 
         <main class="teacher-results-main">
-            <h1>My Evaluation Results</h1>
-            <p>View your evaluation results and feedback from students.</p>
-            <p>Feature under development.</p>
+            <div class="page-header">
+                <h1>My Evaluation Results</h1>
+                <p>Detailed breakdown of your performance.</p>
+            </div>
+
+            <div class="filters-container content-section">
+                <div class="form-group">
+                    <label for="filter-period">Evaluation Period:</label>
+                    <select id="filter-period" class="form-control">
+                        <option value="all">All Periods</option>
+                        <!-- Populated by JS -->
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="filter-course">Course:</label>
+                    <select id="filter-course" class="form-control">
+                        <option value="all">All Courses</option>
+                        <!-- Populated by JS -->
+                    </select>
+                </div>
+                <button id="btn-filter" class="btn-secondary">Apply Filter</button>
+            </div>
+
+            <div class="performance-summary content-section">
+                <h2>Performance Summary</h2>
+                <div id="criteria-bars" class="criteria-container">
+                    <!-- Progress bars injected here -->
+                    <p class="no-data">Select filters to view data.</p>
+                </div>
+            </div>
+
+            <div class="student-feedback content-section">
+                <h2>Student Feedback</h2>
+                <div id="all-feedback-list" class="feedback-list-full">
+                    <!-- Comments injected here -->
+                </div>
+            </div>
         </main>
     </section>
 
     <footer>
         <p>There is NO copy right</p>
     </footer>
+    <script src="../admin/data-store.js"></script>
+    <script src="results.js"></script>
 </body>
 
 </html>
