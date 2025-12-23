@@ -182,4 +182,213 @@
         width: 100%;
         text-align: center;
     }
+
+    .student-stats-container {
+        flex-direction: column;
+    }
+
+    .deadline-banner {
+        margin: 0 1rem;
+    }
+}
+
+/* Stats Container Styles */
+.student-stats-container {
+    display: flex;
+    gap: 1.5rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: 0 1rem;
+}
+
+.stat-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.2rem 1.5rem;
+    background-color: var(--primary-white);
+    border-radius: 12px;
+    box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.1);
+    min-width: 160px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.stat-icon {
+    font-size: 2rem;
+}
+
+.stat-info h3 {
+    font-size: 0.9rem;
+    color: var(--secondary-gray);
+    margin-bottom: 0.3rem;
+}
+
+.stat-info .stat-number {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--primary-black);
+}
+
+.pending-card {
+    border-left: 4px solid #f59e0b;
+}
+
+.completed-card {
+    border-left: 4px solid #10b981;
+}
+
+.progress-card {
+    border-left: 4px solid #3b82f6;
+}
+
+/* Deadline Banner Styles */
+.deadline-banner {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    color: var(--primary-white);
+    padding: 1rem 1.5rem;
+    border-radius: 12px;
+    margin: 0 2rem;
+}
+
+.deadline-content {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.deadline-content.closed {
+    opacity: 0.8;
+}
+
+.deadline-icon {
+    font-size: 2rem;
+}
+
+.deadline-text strong {
+    display: block;
+    font-size: 1.1rem;
+    margin-bottom: 0.3rem;
+}
+
+.deadline-text p {
+    font-size: 0.9rem;
+    opacity: 0.9;
+    margin: 0;
+}
+
+/* Enhanced Evaluation Card Styles */
+.evaluation-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.2rem 1.5rem;
+    background-color: var(--primary-white);
+    border-radius: 8px;
+    box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.1);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.evaluation-card:hover {
+    transform: translateX(5px);
+    box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.evaluation-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.evaluation-info .course-name {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--primary-black);
+    margin: 0;
+}
+
+.evaluation-info .teacher-name {
+    font-size: 0.95rem;
+    color: var(--secondary-gray);
+    margin: 0;
+}
+
+.department-badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    padding: 0.2rem 0.6rem;
+    background-color: var(--white-variant-2);
+    color: var(--dark-gray);
+    border-radius: 4px;
+    margin-top: 0.3rem;
+}
+
+.evaluate-btn {
+    padding: 0.6rem 1.2rem;
+    border-radius: 6px;
+    border: none;
+    background-color: var(--primary-black);
+    color: var(--primary-white);
+    font-size: 1rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0px 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.evaluate-btn:hover {
+    background-color: #1f1f1f;
+    transform: translateY(-2px);
+    box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.evaluate-btn:active {
+    transform: translateY(0);
+    background-color: rgb(43, 43, 43);
+}
+
+/* Empty State Styles */
+.empty-state {
+    text-align: center;
+    padding: 3rem 2rem;
+    background-color: var(--white-variant-1);
+    border-radius: 12px;
+    border: 2px dashed var(--light-gray);
+}
+
+.empty-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+}
+
+.empty-state h3 {
+    font-size: 1.5rem;
+    color: var(--primary-black);
+    margin-bottom: 0.5rem;
+}
+
+.empty-state p {
+    color: var(--secondary-gray);
+    margin-bottom: 1.5rem;
+}
+
+.view-completed-btn {
+    display: inline-block;
+    padding: 0.8rem 1.5rem;
+    background-color: var(--primary-black);
+    color: var(--primary-white);
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.view-completed-btn:hover {
+    background-color: #1f1f1f;
+    transform: translateY(-2px);
 }

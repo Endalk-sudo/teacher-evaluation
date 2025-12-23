@@ -1,13 +1,12 @@
+/* My Teachers Page Styles */
 
-.student-my-teachers-main{
+.student-my-teachers-main {
     width: 100%;
     padding: 40px;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-}
-
-.evaluation-list-container {
+    justify-content: flex-start;
+    gap: 2rem;
 }
 
 .evaluation-list-container h3 {
@@ -17,59 +16,211 @@
     text-align: center;
 }
 
+.header-stats {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 400;
+    color: var(--secondary-gray);
+    margin-top: 0.3rem;
+}
+
 .evaluation-lists {
     display: flex;
     flex-direction: column;
     gap: 1.2rem;
 }
 
-.evaluation-lists .evaluation-card {
-    border: none;
-    padding: 1.2rem 1.5rem;
-    border-radius: 8px;
-    background-color: var(--primary-white);
-    box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.1);
+/* Teacher Card Styles */
+.teacher-card {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    padding: 1.5rem;
+    background-color: var(--primary-white);
+    border-radius: 12px;
+    box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.1);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    border-left: 4px solid transparent;
 }
 
-.evaluation-card p {
-    font-size: 1.1rem;
+.teacher-card:hover {
+    transform: translateX(5px);
+    box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.teacher-card.status-pending {
+    border-left-color: #f59e0b;
+}
+
+.teacher-card.status-completed {
+    border-left-color: #10b981;
+}
+
+.teacher-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    flex: 1;
+}
+
+.teacher-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.teacher-info .teacher-name {
+    font-size: 1.2rem;
+    font-weight: 600;
     color: var(--primary-black);
+    margin: 0;
+}
+
+.teacher-info .course-name {
+    font-size: 1rem;
+    color: var(--secondary-gray);
+    margin: 0;
+}
+
+.teacher-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-top: 0.3rem;
+}
+
+.department-badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    padding: 0.25rem 0.6rem;
+    background-color: var(--white-variant-2);
+    color: var(--dark-gray);
+    border-radius: 4px;
+}
+
+/* Status Badge */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.8rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 20px;
     font-weight: 500;
 }
 
-.evaluation-card .evaluate-btn {
-    padding: 0.6rem 1rem;
-    border-radius: 6px;
+.status-badge.status-pending {
+    background-color: #fef3c7;
+    color: #92400e;
+}
+
+.status-badge.status-completed {
+    background-color: #d1fae5;
+    color: #065f46;
+}
+
+/* Action Buttons */
+.teacher-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+.evaluate-btn {
+    padding: 0.7rem 1.3rem;
+    border-radius: 8px;
     border: none;
-    background-color: #000000;
+    background-color: var(--primary-black);
     color: var(--primary-white);
-    font-size: 1rem;
+    font-size: 0.95rem;
     font-weight: 600;
-    box-shadow: 0px 1px 4px rgba(0, 0, 0, 0.2);
+    text-decoration: none;
     cursor: pointer;
     transition: all 0.2s ease;
-    text-decoration: none;
-    display: inline-block;
+    box-shadow: 0px 2px 4px rgba(0, 0, 0, 0.2);
 }
 
-.evaluation-card .evaluate-btn a {
-    text-decoration: none;
-    color: inherit;
-    display: block;
-    padding: 0;
-}
-
-.evaluation-card .evaluate-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0px 2px 6px rgba(0, 0, 0, 0.3);
+.evaluate-btn:hover {
     background-color: #1f1f1f;
+    transform: translateY(-2px);
+    box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.3);
 }
 
-.evaluation-card .evaluate-btn:active {
+.evaluate-btn:active {
     transform: translateY(0);
-    box-shadow: 0px 1px 4px rgba(0, 0, 0, 0.2);
     background-color: rgb(43, 43, 43);
+}
+
+.view-btn {
+    padding: 0.7rem 1.3rem;
+    border-radius: 8px;
+    border: 2px solid var(--primary-black);
+    background-color: transparent;
+    color: var(--primary-black);
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.view-btn:hover {
+    background-color: var(--primary-black);
+    color: var(--primary-white);
+    transform: translateY(-2px);
+}
+
+/* Empty State */
+.empty-state {
+    text-align: center;
+    padding: 3rem 2rem;
+    background-color: var(--white-variant-1);
+    border-radius: 12px;
+    border: 2px dashed var(--light-gray);
+}
+
+.empty-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+}
+
+.empty-state h3 {
+    font-size: 1.5rem;
+    color: var(--primary-black);
+    margin-bottom: 0.5rem;
+}
+
+.empty-state p {
+    color: var(--secondary-gray);
+    margin-bottom: 1.5rem;
+}
+
+/* Responsive Styles */
+@media (max-width: 768px) {
+    .student-my-teachers-main {
+        padding: 20px;
+    }
+
+    .teacher-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+    .teacher-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+
+    .teacher-actions {
+        width: 100%;
+    }
+
+    .evaluate-btn,
+    .view-btn {
+        width: 100%;
+        text-align: center;
+    }
 }
