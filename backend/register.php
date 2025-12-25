@@ -8,7 +8,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $data = json_decode(file_get_contents("php://input"), true);
 
 $username = trim($data['username'] ?? '');
-$email = trim($data['email'] ?? '');
+$fullname = trim($data['full-name'] ?? '');
 $password = $data['password'] ?? '';
 $confirmPassword = $data['confirm-password'] ?? '';
 
@@ -21,11 +21,9 @@ if (empty($username)) {
     $fieldErrors['username'] = 'Username can only contain letters, numbers, and underscores';
 }
 
-// Validate email
-if (empty($email)) {
-    $fieldErrors['email'] = 'Email is required';
-} elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    $fieldErrors['email'] = 'Invalid email format';
+// Validate fullName
+if (empty($fullname)) {
+    $fieldErrors['fullName'] = 'Full Name is Required';
 }
 
 // Validate password
@@ -57,8 +55,11 @@ if (!$db) {
 $query = "CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(50) UNIQUE NOT NULL,
+    user_role VARCHAR(50) NOT NULL DEFAULT 'Student',
+    full_name VARCHAR(50) NOT NULL,
     email VARCHAR(100) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
+    profile_pic VARCHAR(1500) DEFAULT 'https://plus.unsplash.com/premium_photo-1677252438411-9a930d7a5168?q=80&w=880&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 )";
 
@@ -69,20 +70,20 @@ try {
 }
 
 // Check if username or email already exists
-$query = "SELECT id FROM users WHERE username = ? OR email = ?";
+$query = "SELECT id FROM users WHERE username = ?";
 $stmt = $db->prepare($query);
-$stmt->execute([$username, $email]);
+$stmt->execute([$username]);
 if ($stmt->rowCount() > 0) {
-    sendResponse(409, 'Username or email already exists');
+    sendResponse(409, 'Username already exists');
 }
 
 // Hash password
 $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
 // Insert new user
-$query = "INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)";
+$query = "INSERT INTO users (username, full_name, password_hash) VALUES (?, ?, ?)";
 $stmt = $db->prepare($query);
-if ($stmt->execute([$username, $email, $passwordHash])) {
+if ($stmt->execute([$username, $fullname, $passwordHash])) {
     sendResponse(201, 'User registered successfully');
 } else {
     sendResponse(500, 'Failed to register user');

@@ -112,21 +112,26 @@ header {
 
 .main-content {
     width: 100%;
-    min-height: 100vh;
+    min-height: calc(100vh - 100px);
     display: flex;
     gap: 30px;
     background-color: var(--primary-white);
+    margin-top: 100px;
 }
 
 .main-content aside {
     margin-bottom: 20px;
-    position: sticky;
-    top: 120px;
-    min-width: 300px;
+    position: fixed;
+    top: 100px;
+    left: 0;
+    width: 300px;
+    min-height: calc(100vh - 100px);
     background-color: var(--white-variant-1);
     max-height: 100vh;
     border-radius: 0px 12px 12px 0px;
     box-shadow: 0px 0px 16px rgb(0, 0, 0, 0.2);
+    z-index: 999;
+    overflow-y: auto;
 }
 
 .main-content .main-container {
@@ -134,16 +139,16 @@ header {
     flex-direction: column;
     gap: 20px;
     flex: 1;
-    margin: 20px 0px 20px 0px;
+    margin: 20px 0px 20px 330px;
     border-radius: 12px 0px 0px 12px;
 }
 
-.home-main {
+.home-main, .student-dashboard-main, .my-teachers-main, .evaluation-page-main, .completed-evaluations-main, .settings-main {
     display: flex;
     flex-direction: column;
     gap: 20px;
     flex: 1;
-    margin: 20px 0px 20px 0px;
+    margin: 20px 0px 20px 330px;
     border-radius: 12px 0px 0px 12px;
 }
 
@@ -282,6 +287,8 @@ footer {
     justify-content: center;
     align-items: center;
     box-shadow: 0px 0px 8px rgb(0, 0, 0, 0.3);
+    margin-left: 0;
+    position: relative;
 }
 
 /* footer style end */
@@ -289,4 +296,33 @@ footer {
 /* general style */
 .error {
     color: red;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .main-content {
+        flex-direction: column;
+        margin-top: 100px;
+    }
+
+    .main-content aside {
+        position: static;
+        width: 100%;
+        min-height: auto;
+        max-height: none;
+    }
+
+    .main-content .main-container,
+    .home-main, .student-dashboard-main, .my-teachers-main, .evaluation-page-main, .completed-evaluations-main, .settings-main {
+        margin-left: 20px;
+        margin-right: 20px;
+    }
+
+    .menu-item {
+        margin: 0 20px;
+    }
+
+    footer {
+        margin-left: 0;
+    }
 }

@@ -4,8 +4,8 @@ document.getElementById('register-form').addEventListener('submit', function(eve
 
     const usernameInput = document.getElementById('username')
     const username = usernameInput.value.trim();
-    const emailInput = document.getElementById('email')
-    const email = emailInput.value.trim();
+    const fullNameInput = document.getElementById('full-name')
+    const fullName = fullNameInput.value.trim();
     const passwordInput = document.getElementById('password')
     const password = passwordInput.value.trim();
     const confirmPasswordInput = document.getElementById('confirm-password')
@@ -57,10 +57,11 @@ document.getElementById('register-form').addEventListener('submit', function(eve
     // Send data to backend
     const formData = {
         username: username,
-        email: email,
+        'full-name': fullName,
         password: password,
         'confirm-password': confirmPassword
     };
+    console.log("formData",formData)
 
     fetch('../backend/register.php', {
         method: 'POST',
@@ -76,6 +77,7 @@ document.getElementById('register-form').addEventListener('submit', function(eve
             window.location.href = 'login.html';
         } else if (data.message === 'Validation errors' && data.data) {
             // Clear all errors
+            console.log('ERROR',data.data)
             const errors = document.querySelectorAll(".error");
             errors.forEach((errorDiv) => {
                 errorDiv.textContent = "";

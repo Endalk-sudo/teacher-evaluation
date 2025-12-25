@@ -1,0 +1,122 @@
+<?php
+// Include database configuration
+require_once '../backend/config.php';
+
+// Start session
+session_start();
+
+// Check if user is already logged in
+if (isset($_SESSION['user_id'])) {
+    $user_role = $_SESSION['user_role'];
+    switch($user_role) {
+        case 'admin':
+            header("Location: ../admin/dashboard.php");
+            break;
+        case 'teacher':
+            header("Location: ../teacher/dashboard.php");
+            break;
+        case 'student':
+            header("Location: ../student/student.php");
+            break;
+        default:
+            header("Location: ../index.php");
+    }
+    exit();
+}
+
+// Process login if form is submitted
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    $username = trim($_POST['username'] ?? '');
+    $password = $_POST['password'] ?? '';
+    
+    // Validate input
+    if (empty($username) || empty($password)) {
+        $error = "Please enter both username and password.";
+    } else {
+        // Get database connection
+        $database = new Database();
+        $db = $database->getConnection();
+        
+        // Check if user exists
+        $stmt = $db->prepare("SELECT id, user_id, username, full_name, password_hash, role, status FROM users WHERE username = :username OR email = :username");
+        $stmt->bindParam(':username', $username);
+        $stmt->execute();
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        
+        if ($user && password_verify($password, $user['password_hash'])) {
+            // Check if account is active
+            if ($user['status'] !== 'active') {
+                $error = "Account is inactive. Please contact administrator.";
+            } else {
+                // Set session variables
+                $_SESSION['user_id'] = $user['id'];
+                $_SESSION['user_role'] = $user['role'];
+                $_SESSION['user_fullname'] = $user['full_name'];
+                
+                // Redirect based on role
+                switch($user['role']) {
+                    case 'admin':
+                        header("Location: ../admin/dashboard.php");
+                        break;
+                    case 'teacher':
+                        header("Location: ../teacher/dashboard.php");
+                        break;
+                    case 'student':
+                        header("Location: ../student/student.php");
+                        break;
+                    default:
+                        header("Location: ../index.php");
+                }
+                exit();
+            }
+        } else {
+            $error = "Invalid username or password.";
+        }
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="login-style.css">
+    <title>Login - Teacher Evaluation System</title>
+</head>
+<body>
+    <header class="header-container">
+        <div class="app-name">
+            <a href="../index.php">
+                <span>🧑‍🏫 T-E System</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="login-main">
+        <div class="login-container">
+            <h1>Login to Your Account</h1>
+            <?php if (isset($error)): ?>
+                <div class="error-message"><?php echo htmlspecialchars($error); ?></div>
+            <?php endif; ?>
+            <form id="login-form" method="POST" action="">
+                <div class="input-field">
+                    <label for="username">Username or Email:</label>
+                    <input type="text" id="username" name="username" value="<?php echo isset($_POST['username']) ? htmlspecialchars($_POST['username']) : ''; ?>" required>
+                    <div class="error"></div>
+                </div>
+                <div class="input-field">
+                    <label for="password">Password:</label>
+                    <input type="password" id="password" name="password" required>
+                    <div class="error"></div>
+                </div>
+                <button type="submit" class="login-btn">Login</button>
+            </form>
+            <p class="register-link">Don't have an account? <a href="register.php">Register here</a></p>
+        </div>
+    </main>
+
+    <script src="login-script.js"></script>
+</body>
+</html>
