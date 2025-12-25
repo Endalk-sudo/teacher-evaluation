@@ -8,7 +8,7 @@ session_start();
 // Check if user is already logged in
 if (isset($_SESSION['user_id'])) {
     $user_role = $_SESSION['user_role'];
-    switch($user_role) {
+    switch ($user_role) {
         case 'admin':
             header("Location: ../admin/dashboard.php");
             break;
@@ -28,7 +28,7 @@ if (isset($_SESSION['user_id'])) {
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
-    
+
     // Validate input
     if (empty($username) || empty($password)) {
         $error = "Please enter both username and password.";
@@ -36,13 +36,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         // Get database connection
         $database = new Database();
         $db = $database->getConnection();
-        
+
         // Check if user exists
-        $stmt = $db->prepare("SELECT id, user_id, username, full_name, password_hash, role, status FROM users WHERE username = :username OR email = :username");
+        $stmt = $db->prepare("SELECT id, user_id, username, full_name, password_hash, role, status, profile_pic FROM users WHERE username = :username OR email = :username");
         $stmt->bindParam(':username', $username);
         $stmt->execute();
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
-        
+
         if ($user && password_verify($password, $user['password_hash'])) {
             // Check if account is active
             if ($user['status'] !== 'active') {
@@ -52,9 +52,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $_SESSION['user_id'] = $user['id'];
                 $_SESSION['user_role'] = $user['role'];
                 $_SESSION['user_fullname'] = $user['full_name'];
-                
+                $_SESSION['profile_pic'] = $user['profile_pic'] ?? '../img/profile.png';
+
                 // Redirect based on role
-                switch($user['role']) {
+                switch ($user['role']) {
                     case 'admin':
                         header("Location: ../admin/dashboard.php");
                         break;
@@ -78,6 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -85,6 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     <link rel="stylesheet" href="login-style.css">
     <title>Login - Teacher Evaluation System</title>
 </head>
+
 <body>
     <header class="header-container">
         <div class="app-name">
@@ -119,4 +122,5 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     <script src="login-script.js"></script>
 </body>
+
 </html>
