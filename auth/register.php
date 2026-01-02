@@ -119,9 +119,9 @@ if ($db) {
 
 <body>
     <header class="header-container">
-        <div class="app-name">
-            <a href="../index.php">
-                <span>🧑‍🏫 T-E System</span>
+        <div class="logo">
+            <a href="../index.php" class="app-logo">
+                🎓 T-E System
             </a>
         </div>
     </header>

@@ -5,9 +5,9 @@ $display_name = $_SESSION['user_fullname'] ?? 'Guest';
 $profile_pic = $_SESSION['profile_pic'] ?? $base_path . 'img/profile.png';
 ?>
 <header class="header-container">
-    <div class="app-name">
-        <a href="<?php echo $base_path; ?>index.php">
-            <span>🧑‍🏫 T-E System</span>
+    <div class="app-logo-container">
+        <a href="<?php echo $base_path; ?>index.php" class="app-logo">
+            🎓 T-E System
         </a>
     </div>
 

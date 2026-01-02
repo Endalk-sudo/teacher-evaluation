@@ -1,143 +1,191 @@
 <?php
 require_once 'includes/session_control.php';
 // session_start is already in session_control.php
-
 $user_role = $_SESSION['user_role'] ?? null;
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=20">
+    <link rel="stylesheet" href="home.css?v=20">
     <title>Teacher Evaluation System</title>
 </head>
 
 <body>
 
-    <?php include 'includes/header.php'; ?>
+    <div class="background-grid"></div>
 
-    <section class="main-content">
+    <header class="main-header">
+        <div class="nav-container">
+            <a href="index.php" class="app-logo">
+                🎓 T-E System
+            </a>
 
-        <?php
-        if ($user_role === 'student') {
-            include 'includes/sidebar_student.php';
-        } elseif ($user_role === 'teacher') {
-            include 'includes/sidebar_teacher.php';
-        } elseif ($user_role === 'admin') {
-            include 'includes/sidebar_admin.php';
-        } else {
-            // Generic sidebar or no sidebar? 
-            // The original index.php had all roles in one sidebar if not logged in? 
-            // No, it just showed everything. Let's provide a generic version or just the student one as default.
-            include 'includes/sidebar_student.php';
-        }
-        ?>
+            <div class="nav-links">
+                <a href="#problem">Why Use This?</a>
+                <a href="#how-it-works">How It Works</a>
+                <a href="#features">Features</a>
+            </div>
 
-        <main class="home-main">
-            <section class="content-section">
-                <h1>Teacher Evaluation System - Features and Functionality</h1>
-                <p>The system has 3 main types of users: Students, Teachers, and Administrators. Each user has a
-                    different level of access and role in the system.</p>
-            </section>
+            <div class="auth-buttons">
+                <?php if ($user_role): ?>
+                    <?php
+                    $dashboard_link = '#';
+                    if ($user_role === 'student') $dashboard_link = 'student/student.php';
+                    elseif ($user_role === 'teacher') $dashboard_link = 'teacher/dashboard.php';
+                    elseif ($user_role === 'admin') $dashboard_link = 'admin/dashboard.php';
+                    ?>
+                    <a href="<?php echo $dashboard_link; ?>" class="btn btn-primary">Dashboard</a>
+                <?php else: ?>
+                    <a href="auth/login.php" class="btn btn-outline" style="margin-right: 10px; border:none;">Log In</a>
+                    <a href="auth/register.php" class="btn btn-primary">Get Started</a>
+                <?php endif; ?>
+            </div>
+        </div>
+    </header>
 
-            <section id="students" class="content-section">
-                <h2>For Students</h2>
-                <p>Students are the ones who give feedback and evaluate their teachers. Their job is to share their
-                    opinions honestly.</p>
-                <h3>What Students Can Do:</h3>
-                <ul>
-                    <li><strong>Log In:</strong> Sign in safely with their student ID (username) and password</li>
-                    <li><strong>View Their Teachers:</strong> See a list of all their teachers and classes that need to
-                        be evaluated</li>
-                    <li><strong>Check which teachers they still need to evaluate</strong></li>
-                    <li><strong>Fill Out Evaluations:</strong> Complete evaluation forms for their teachers</li>
-                    <li><strong>Rate teachers on different areas (teaching quality, communication, fairness,
-                            etc.)</strong></li>
-                    <li><strong>Write comments or feedback</strong></li>
-                    <li><strong>Submit evaluations during specific evaluation periods</strong></li>
-                    <li><strong>Check Deadlines:</strong> See when they must finish the evaluation before it closes</li>
-                    <li><strong>View confirmation of submitted evaluations</strong></li>
-                    <li><strong>Privacy:</strong> Submit evaluations anonymously (their name is not shown to teachers)
-                    </li>
-                </ul>
-            </section>
+    <main>
+        <!-- Hero Section -->
+        <section class="hero-wrapper">
+            <!-- Floating Avatars -->
+            <div class="floating-avatar avatar-1">
+                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Felix" alt="User" style="width:100%; height:100%;">
+                <div class="cursor-pointer" style="position:absolute; bottom:-10px; right:-10px;">➜</div>
+            </div>
+            <div class="floating-avatar avatar-2">
+                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Annie" alt="User" style="width:100%; height:100%;">
+            </div>
+            <div class="floating-avatar avatar-3">
+                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Jack" alt="User" style="width:100%; height:100%;">
+                <div class="cursor-pointer" style="position:absolute; top:-10px; left:-10px; transform:rotate(180deg);">➜</div>
+            </div>
 
-            <section id="teachers" class="content-section">
-                <h2>For Teachers</h2>
-                <p>Teachers are the ones who receive feedback and get evaluated.</p>
-                <h3>What Teachers Can Do:</h3>
-                <ul>
-                    <li><strong>Log In:</strong> Sign in safely with their teacher account</li>
-                    <li><strong>View Their Results (after the evaluation period is over):</strong> See their evaluation
-                        scores and ratings</li>
-                    <li><strong>Read student feedback and comments</strong></li>
-                    <li><strong>View results by subject or class</strong></li>
-                    <li><strong>Understand Their Performance:</strong> View average scores across different categories
-                    </li>
-                </ul>
-                <p><strong>Important Note:</strong> Teachers cannot see which student said what. They also cannot see
-                    the results for other teachers.</p>
-            </section>
+            <h1 class="hero-headline">
+                The modern way to <span class="highlight-text">evaluate</span>
+                academic performance.
+            </h1>
 
-            <section id="administrators" class="content-section">
-                <h2>For Administrators (Department Head or Dean)</h2>
-                <p>Administrators manage the whole system.</p>
-                <h3>What Administrators Can Do:</h3>
-                <ul>
-                    <li><strong>Log In:</strong> Sign in safely with their special admin account</li>
-                    <li><strong>Manage Evaluations:</strong>
-                        <ul>
-                            <li>Create evaluation forms and questions</li>
-                            <li>Set evaluation periods (start and end dates)</li>
-                            <li>Assign which students evaluate which teachers</li>
-                        </ul>
-                    </li>
-                    <li><strong>View All Reports:</strong>
-                        <ul>
-                            <li>See evaluation results for all teachers in their department or school</li>
-                            <li>View results by department, subject, or semester</li>
-                            <li>Identify top-performing and struggling teachers</li>
-                        </ul>
-                    </li>
-                    <li><strong>Manage Users:</strong>
-                        <ul>
-                            <li>Add new teachers and students to the system</li>
-                            <li>Remove users who have left</li>
-                            <li>Reset passwords</li>
-                            <li>Assign teachers to departments</li>
-                            <li>Assign students to classes</li>
-                        </ul>
-                    </li>
-                    <li><strong>System Settings:</strong>
-                        <ul>
-                            <li>Customize evaluation questions</li>
-                            <li>Set rating scales (e.g., 1-5 stars)</li>
-                            <li>Configure departments and sections</li>
-                        </ul>
-                    </li>
-                </ul>
-            </section>
+            <p class="hero-subheadline">
+                Replace outdated paper forms with a secure, anonymous, and data-driven evaluation system. Empower your institution to make better decisions.
+            </p>
 
-            <section id="general" class="content-section">
-                <h2>General Features (For All Users)</h2>
-                <ul>
-                    <li><strong>Login System:</strong> Secure login with username (ID) and password</li>
-                    <li><strong>Dashboard:</strong> Personalized homepage based on user role</li>
-                    <li><strong>Help Section:</strong> Instructions on how to use the system</li>
-                    <li><strong>Privacy Protection:</strong> Student evaluations are anonymous to teachers</li>
-                </ul>
-                <p><strong>Important Note:</strong> The Administrator is the main user who controls the system. The
-                    admin must first add students and teachers to the system with their accounts. Only after the admin
-                    adds them can students and teachers log in and use the system. Without the admin setting up
-                    accounts, no one else can access the system.</p>
-            </section>
-        </main>
-    </section>
+            <div class="cta-group">
+                <?php if ($user_role): ?>
+                    <a href="<?php echo $dashboard_link; ?>" class="btn btn-primary" style="padding: 15px 40px; font-size: 1.1rem;">Go to Dashboard</a>
+                <?php else: ?>
+                    <a href="auth/register.php" class="btn btn-primary" style="padding: 15px 40px; font-size: 1.1rem;">Start for Free</a>
+                    <a href="#how-it-works" class="btn btn-outline" style="padding: 15px 40px; font-size: 1.1rem; margin-left: 15px;">Learn More</a>
+                <?php endif; ?>
+            </div>
+        </section>
 
-    <?php include 'includes/footer.php'; ?>
+        <!-- The Problem & Solution -->
+        <section id="problem" class="section-wrapper" style="background: #f9fafb; border-radius: 20px;">
+            <div class="grid-2">
+                <div>
+                    <h2 class="section-title" style="text-align: left;">The Old Way vs. T-E System</h2>
+                    <p style="color: #666; margin-bottom: 30px;">
+                        Traditional evaluations are slow, prone to bias, and analyzing paper forms takes weeks. We solved all of that.
+                    </p>
+                    <ul class="feature-list">
+                        <li><span class="check-icon">✓</span> <strong>100% Anonymous:</strong> Honest feedback without fear.</li>
+                        <li><span class="check-icon">✓</span> <strong>Instant Analytics:</strong> See results immediately.</li>
+                        <li><span class="check-icon">✓</span> <strong>Paperless:</strong> Save trees and administrative time.</li>
+                        <li><span class="check-icon">✓</span> <strong>Secure:</strong> Encrypted data and role-based access.</li>
+                    </ul>
+                </div>
+                <!-- Placeholder for an illustration or graphic -->
+                <div style="background: white; padding: 40px; border-radius: 16px; border: 1px solid #eee; box-shadow: 0 10px 40px rgba(0,0,0,0.05);">
+                    <div style="font-weight:700; font-size:1.2rem; margin-bottom:20px;">Efficiency Gains</div>
+                    <!-- CSS Bar Chart Representation -->
+                    <div style="display:flex; align-items:flex-end; height: 200px; gap: 20px;">
+                        <div style="flex:1; background:#eee; height: 40%; border-radius: 8px 8px 0 0; position:relative;">
+                            <div style="position:absolute; bottom:-30px; width:100%; text-align:center; font-size:0.8rem;">Paper</div>
+                        </div>
+                        <div style="flex:1; background:#000; height: 90%; border-radius: 8px 8px 0 0; position:relative;">
+                            <div style="position:absolute; bottom:-30px; width:100%; text-align:center; font-size:0.8rem; font-weight:bold;">T-E System</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- How It Works -->
+        <section id="how-it-works" class="section-wrapper">
+            <h2 class="section-title">How It Works</h2>
+            <p class="section-desc">Streamlined processes for every role in your institution.</p>
+
+            <div class="steps-grid">
+                <div class="step-card">
+                    <div class="step-number">01</div>
+                    <div class="step-content">
+                        <h3 class="step-title">Admin Set Up</h3>
+                        <p style="color:#666; font-size:0.95rem;">
+                            Administrators create the academic structure, add users, and schedule evaluation periods.
+                        </p>
+                    </div>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">02</div>
+                    <div class="step-content">
+                        <h3 class="step-title">Students Evaluate</h3>
+                        <p style="color:#666; font-size:0.95rem;">
+                            Students log in and complete secure, anonymous evaluation forms for their assigned teachers.
+                        </p>
+                    </div>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">03</div>
+                    <div class="step-content">
+                        <h3 class="step-title">Teachers Grow</h3>
+                        <p style="color:#666; font-size:0.95rem;">
+                            Teachers receive detailed reports and feedback to improve their teaching methods.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Features Grid -->
+        <section id="features" class="section-wrapper" style="border-top: 1px solid #eee;">
+            <h2 class="section-title">Powerful Features</h2>
+            <p class="section-desc">Everything you need to run a successful evaluation cycle.</p>
+
+            <div class="grid-2" style="gap: 40px; align-items:start;">
+                <!-- Feature 1 -->
+                <div style="padding: 20px;">
+                    <h3 style="font-weight:700; margin-bottom:10px;">📊 Dynamic Reports</h3>
+                    <p style="color:#666;">Generate comprehensive visual reports by department, subject, or individual teacher.</p>
+                </div>
+                <!-- Feature 2 -->
+                <div style="padding: 20px;">
+                    <h3 style="font-weight:700; margin-bottom:10px;">🔒 Role-Based Access</h3>
+                    <p style="color:#666;">Strict separation of data ensure students, teachers, and admins only see what they are supposed to.</p>
+                </div>
+                <!-- Feature 3 -->
+                <div style="padding: 20px;">
+                    <h3 style="font-weight:700; margin-bottom:10px;">📅 Period Management</h3>
+                    <p style="color:#666;">Automatically open and close evaluation windows to control exactly when feedback is accepted.</p>
+                </div>
+                <!-- Feature 4 -->
+                <div style="padding: 20px;">
+                    <h3 style="font-weight:700; margin-bottom:10px;">📱 Mobile Ready</h3>
+                    <p style="color:#666;">Fully responsive design allows students to complete evaluations on their phones or tablets.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Simple Footer CTA -->
+        <section style="text-align:center; padding: 100px 20px; background: #f9fafb;">
+            <h2 style="font-size: 2rem; margin-bottom: 20px; font-weight:800;">Ready to get started?</h2>
+            <a href="auth/register.php" class="btn btn-primary" style="padding: 15px 40px;">Create Account</a>
+        </section>
+
+    </main>
 </body>
 
 </html>
