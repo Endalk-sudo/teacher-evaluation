@@ -160,9 +160,12 @@ $assignments = $db->query("
 
             <!-- Tab Content: Criteria -->
             <div id="criteria" class="tab-content">
-                <div class="section-header">
-                    <h2>Evaluation Criteria</h2>
-                    <p>Manage the questions students will answer during evaluation.</p>
+                <div class="section-header" style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h2>Evaluation Criteria</h2>
+                        <p>Manage the questions students will answer during evaluation.</p>
+                    </div>
+                    <a href="preview-evaluation.php" target="_blank" class="secondary-btn" style="text-decoration:none;">Preview Form</a>
                 </div>
 
                 <div class="evaluation-criteria-list" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; margin-top: 20px;">

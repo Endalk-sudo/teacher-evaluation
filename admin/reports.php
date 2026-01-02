@@ -16,7 +16,7 @@ $participation = ($total_evals + $total_pending > 0) ? ($total_evals / ($total_e
 
 // Fetch detailed teacher results
 $query = "
-    SELECT u.full_name, d.name as dept_name, c.name as course_name,
+    SELECT u.full_name, u.id as teacher_id, d.name as dept_name, c.name as course_name, c.id as course_id,
            AVG(ea.rating_value) as avg_score,
            COUNT(DISTINCT e.id) as response_count
     FROM users u
@@ -75,7 +75,10 @@ $teacher_results = $db->query($query)->fetchAll(PDO::FETCH_ASSOC);
             <div class="table-container">
                 <div class="section-header" style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
                     <h2>Detailed Teacher Performance</h2>
-                    <button class="action-btn" onclick="window.print()">Print Report</button>
+                    <div class="action-buttons" style="display:flex; gap:10px;">
+                        <button class="action-btn" onclick="exportToCSV()" style="background:#28a745; color:white;">Export CSV</button>
+                        <button class="action-btn" onclick="window.print()">Print Report</button>
+                    </div>
                 </div>
                 <table class="reports-table" style="width:100%; border-collapse: collapse;">
                     <thead>
@@ -91,7 +94,11 @@ $teacher_results = $db->query($query)->fetchAll(PDO::FETCH_ASSOC);
                     <tbody>
                         <?php foreach ($teacher_results as $tr): ?>
                             <tr style="border-bottom: 1px solid #eee;">
-                                <td style="padding: 12px;"><?php echo htmlspecialchars($tr['full_name']); ?></td>
+                                <td style="padding: 12px;">
+                                    <a href="teacher-report-details.php?teacher_id=<?php echo $tr['teacher_id']; ?>&course_id=<?php echo $tr['course_id']; ?>" style="color: var(--primary-color); text-decoration: none; font-weight: bold;">
+                                        <?php echo htmlspecialchars($tr['full_name']); ?>
+                                    </a>
+                                </td>
                                 <td style="padding: 12px;"><?php echo htmlspecialchars($tr['dept_name']); ?></td>
                                 <td style="padding: 12px;"><?php echo htmlspecialchars($tr['course_name']); ?></td>
                                 <td style="padding: 12px; text-align: center;"><?php echo $tr['response_count']; ?></td>
@@ -114,6 +121,37 @@ $teacher_results = $db->query($query)->fetchAll(PDO::FETCH_ASSOC);
     </section>
 
     <?php include '../includes/footer.php'; ?>
-</body>
+
+    <script>
+        function exportToCSV() {
+            let csv = [];
+            let rows = document.querySelectorAll("table tr");
+
+            for (let i = 0; i < rows.length; i++) {
+                let row = [],
+                    cols = rows[i].querySelectorAll("td, th");
+                for (let j = 0; j < cols.length; j++)
+                    row.push('"' + cols[j].innerText + '"');
+                csv.push(row.join(","));
+            }
+
+            downloadCSV(csv.join("\n"), "evaluation_report.csv");
+        }
+
+        function downloadCSV(csv, filename) {
+            let csvFile;
+            let downloadLink;
+
+            csvFile = new Blob([csv], {
+                type: "text/csv"
+            });
+            downloadLink = document.createElement("a");
+            downloadLink.download = filename;
+            downloadLink.href = window.URL.createObjectURL(csvFile);
+            downloadLink.style.display = "none";
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+        }
+    </script>
 
 </html>

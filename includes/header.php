@@ -20,7 +20,8 @@ $profile_pic = $_SESSION['profile_pic'] ?? $base_path . 'img/profile.png';
                 <ul class="profile-items">
                     <?php if (isset($_SESSION['user_id'])): ?>
                         <li class="profile-item"><a class="profile-link" href="<?php echo $base_path; ?>auth/logout.php">Log Out</a></li>
-                        <li class="profile-item"><a class="profile-link" href="<?php echo $base_path . $_SESSION['user_role']; ?>/settings.php">Settings</a></li>
+                        <li class="profile-item"><a class="profile-link" href="<?php echo $base_path . $_SESSION['user_role']; ?>/profile.php">My Profile</a></li>
+                        <li class="profile-item"><a class="profile-link" href="<?php echo $base_path . $_SESSION['user_role']; ?>/settings.php">System Settings</a></li>
                         <li class="profile-item"><a class="profile-link" href="#">Help</a></li>
                     <?php else: ?>
                         <li class="profile-item"><a class="profile-link" href="<?php echo $base_path; ?>auth/login.php">Log-In</a></li>
