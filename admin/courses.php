@@ -95,6 +95,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($stmt->execute()) {
                 $message = "Assignment deleted.";
             }
+        } elseif ($action === 'sync_enrollments') {
+            $course_id = $_POST['course_id'];
+            $section_id = $_POST['section_id'];
+            $acad_year = 1; // Default
+            $semester = 'Semester 1'; // Default
+
+            // Insert students from section into enrollments
+            // Use INSERT IGNORE to avoid duplicates if already enrolled
+            $query = "
+                INSERT IGNORE INTO student_enrollments (student_id, course_id, section_id, academic_year_id, semester, status)
+                SELECT id, :course_id, :section_id, :acad_year, :semester, 'enrolled'
+                FROM users 
+                WHERE section_id = :section_id AND role = 'student' AND status = 'active'
+            ";
+
+            $stmt = $db->prepare($query);
+            $stmt->bindParam(':course_id', $course_id);
+            $stmt->bindParam(':section_id', $section_id);
+            $stmt->bindParam(':acad_year', $acad_year);
+            $stmt->bindParam(':semester', $semester);
+
+            if ($stmt->execute()) {
+                $count = $stmt->rowCount();
+                $message = "Successfully enrolled $count student(s) into this course.";
+            } else {
+                $error = "Error syncing enrollments.";
+            }
         }
     }
 }
@@ -202,6 +229,12 @@ $departments = $db->query("SELECT id, name FROM departments")->fetchAll(PDO::FET
                                             <input type="hidden" name="action" value="delete_assignment">
                                             <input type="hidden" name="id" value="<?php echo $a['assign_id']; ?>">
                                             <button type="submit" class="action-btn danger">Delete</button>
+                                        </form>
+                                        <form method="POST" style="display:inline;" onsubmit="return confirm('Sync all students from this section? This will enroll them in the course.')">
+                                            <input type="hidden" name="action" value="sync_enrollments">
+                                            <input type="hidden" name="course_id" value="<?php echo $a['course_id']; ?>">
+                                            <input type="hidden" name="section_id" value="<?php echo $a['section_id']; ?>">
+                                            <button type="submit" class="action-btn" style="background-color: #17a2b8; color: white;" title="Enroll all students from section">Sync Students</button>
                                         </form>
                                     </td>
                                 </tr>

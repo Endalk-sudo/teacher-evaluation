@@ -34,10 +34,9 @@ $courses = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Get recent evaluations for this teacher
 $evaluations_query = "
-    SELECT e.*, u.full_name as student_name, c.name as course_name, c.course_code,
+    SELECT e.*, c.name as course_name, c.course_code,
            AVG(ea.rating_value) as avg_rating
     FROM evaluations e
-    JOIN users u ON e.student_id = u.id
     JOIN courses c ON e.course_id = c.id
     LEFT JOIN evaluation_answers ea ON e.id = ea.evaluation_id
     WHERE e.teacher_id = :teacher_id 
@@ -142,7 +141,7 @@ $overall_avg_rating = $stmt->fetch(PDO::FETCH_ASSOC)['overall_avg_rating'];
                             <div class="evaluation-item">
                                 <div class="evaluation-header">
                                     <h4><?php echo htmlspecialchars($eval['course_code'] . ' - ' . $eval['course_name']); ?></h4>
-                                    <p>Student: <?php echo htmlspecialchars($eval['student_name']); ?></p>
+                                    <p>Student: Anonymous</p>
                                     <p>Rating: <?php echo number_format($eval['avg_rating'], 1); ?>/5</p>
                                     <p>Submitted: <?php echo date('M j, Y', strtotime($eval['submitted_at'])); ?></p>
                                 </div>
