@@ -11,13 +11,13 @@ $db = $database->getConnection();
 // Fetch summary metrics
 $total_evals = $db->query("SELECT COUNT(*) FROM evaluations WHERE status = 'completed'")->fetchColumn();
 $total_pending = $db->query("SELECT COUNT(*) FROM evaluations WHERE status = 'pending'")->fetchColumn();
-$avg_rating = $db->query("SELECT AVG(answer_value) FROM evaluation_answers")->fetchColumn();
+$avg_rating = $db->query("SELECT AVG(rating_value) FROM evaluation_answers")->fetchColumn();
 $participation = ($total_evals + $total_pending > 0) ? ($total_evals / ($total_evals + $total_pending)) * 100 : 0;
 
 // Fetch detailed teacher results
 $query = "
     SELECT u.full_name, d.name as dept_name, c.name as course_name,
-           AVG(ea.answer_value) as avg_score,
+           AVG(ea.rating_value) as avg_score,
            COUNT(DISTINCT e.id) as response_count
     FROM users u
     JOIN teacher_assignments ta ON u.id = ta.teacher_id
@@ -38,7 +38,7 @@ $teacher_results = $db->query($query)->fetchAll(PDO::FETCH_ASSOC);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="../style.css?v=3">
     <link rel="stylesheet" href="reports.css">
     <title>Admin - Reports</title>
 </head>

@@ -94,8 +94,8 @@ $criteria_ratings = $stmt->fetchAll(PDO::FETCH_ASSOC);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="../style.css">
-    <link rel="stylesheet" href="results.css">
+    <link rel="stylesheet" href="../style.css?v=6">
+    <link rel="stylesheet" href="results.css?v=6">
     <title>My Evaluation Results - Teacher Evaluation System</title>
 </head>
 
@@ -124,7 +124,7 @@ $criteria_ratings = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 <h2>Evaluation Summary</h2>
                 <div class="summary-stats">
                     <div class="stat-card">
-                        <h3><?php echo number_format($overall_avg_rating, 1); ?>/5</h3>
+                        <h3><?php echo number_format((float)$overall_avg_rating, 1); ?>/5</h3>
                         <p>Average Rating</p>
                     </div>
                     <div class="stat-card">
@@ -142,7 +142,7 @@ $criteria_ratings = $stmt->fetchAll(PDO::FETCH_ASSOC);
                             <div class="criterion-card">
                                 <h3><?php echo htmlspecialchars($criterion['title']); ?></h3>
                                 <p class="criterion-desc"><?php echo htmlspecialchars($criterion['description']); ?></p>
-                                <div class="rating-value"><?php echo number_format($criterion['avg_rating'], 1); ?>/5</div>
+                                <div class="rating-value"><?php echo number_format((float)$criterion['avg_rating'], 1); ?>/5</div>
                                 <div class="rating-bar">
                                     <div class="rating-fill" style="width: <?php echo ($criterion['avg_rating'] / 5) * 100; ?>%"></div>
                                 </div>
@@ -164,7 +164,7 @@ $criteria_ratings = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                 <div class="evaluation-header">
                                     <h3><?php echo htmlspecialchars($eval['course_code'] . ' - ' . $eval['course_name']); ?></h3>
                                     <p><strong>Period:</strong> <?php echo htmlspecialchars($eval['period_name']); ?></p>
-                                    <p><strong>Rating:</strong> <?php echo number_format($eval['avg_rating'], 1); ?>/5</p>
+                                    <p><strong>Rating:</strong> <?php echo number_format((float)$eval['avg_rating'], 1); ?>/5</p>
                                     <p><strong>Submitted:</strong> <?php echo date('F j, Y', strtotime($eval['submitted_at'])); ?></p>
                                 </div>
 

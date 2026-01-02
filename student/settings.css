@@ -1,121 +1,137 @@
 /* Settings Page Styles */
 .settings-main {
-    padding: 20px;
-    width: 100%;
-    background-color: #f5f5f5;
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    flex: 1;
+    animation: fadeIn 0.4s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 .settings-main h1 {
-    color: #333;
-    margin-bottom: 20px;
-    text-align: center;
+    font-size: 2rem;
+    color: var(--primary-black);
+    font-weight: 700;
+    margin-bottom: 5px;
+    letter-spacing: -0.5px;
 }
 
 .settings-container {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
     gap: 30px;
-    max-width: 800px;
-    margin: 0 auto;
 }
 
 .profile-section, .password-section {
-    background-color: white;
-    padding: 25px;
-    border-radius: 8px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    background: #fff;
+    padding: 30px;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+    border: 1px solid rgba(0,0,0,0.03);
 }
 
 .profile-section h2, .password-section h2 {
-    color: #333;
-    margin: 0 0 20px 0;
-    padding-bottom: 10px;
-    border-bottom: 2px solid #007bff;
+    font-size: 1.4rem;
+    color: var(--primary-black);
+    margin-bottom: 25px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #f0f0f0;
+    font-weight: 600;
 }
 
+/* Forms */
 .form-group {
     margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
 .form-group label {
-    display: block;
-    margin-bottom: 5px;
-    font-weight: bold;
-    color: #555;
+    font-weight: 600;
+    color: var(--dark-gray);
+    font-size: 0.95rem;
 }
 
-.form-group input {
+.form-control, input[type="text"], input[type="email"], input[type="password"] {
+    padding: 12px 15px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: all 0.2s;
+    background-color: #fafafa;
     width: 100%;
-    padding: 10px;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    font-size: 16px;
-    box-sizing: border-box;
 }
 
-.form-group input[readonly] {
-    background-color: #f8f9fa;
+.form-control:focus, input:focus {
+    outline: none;
+    border-color: var(--primary-black);
+    background-color: #fff;
+    box-shadow: 0 0 0 3px rgba(0,0,0,0.05);
+}
+
+.form-control:disabled, input:read-only {
+    background-color: #f5f5f5;
     cursor: not-allowed;
+    color: var(--secondary-gray);
 }
 
 .form-actions {
-    text-align: center;
-    margin-top: 20px;
-    padding-top: 20px;
-    border-top: 1px solid #eee;
+    margin-top: 30px;
+    display: flex;
+    justify-content: flex-end;
 }
 
+/* Buttons */
 .btn-primary {
-    background-color: #007bff;
+    padding: 12px 30px;
+    background-color: var(--primary-black);
     color: white;
     border: none;
-    padding: 12px 30px;
-    border-radius: 4px;
+    border-radius: 8px;
     cursor: pointer;
-    font-size: 16px;
+    font-weight: 600;
+    font-size: 1rem;
+    transition: all 0.2s;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
 }
 
 .btn-primary:hover {
-    background-color: #0056b3;
+    background-color: #333;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(0,0,0,0.15);
 }
 
-.error {
-    color: #dc3545;
-    font-size: 14px;
+/* Messages */
+.success-message {
+    background-color: rgba(39, 174, 96, 0.1);
+    color: #27ae60;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    border-left: 4px solid #27ae60;
+    font-weight: 500;
+}
+
+.error, .error-message {
+    color: #e74c3c;
+    font-size: 0.9rem;
     margin-top: 5px;
 }
 
-.success-message {
-    background-color: #d4edda;
-    color: #155724;
-    padding: 15px;
-    border-radius: 4px;
-    margin-bottom: 20px;
-    text-align: center;
-}
-
 .error-message {
-    background-color: #f8d7da;
-    color: #721c24;
+    background-color: rgba(231, 76, 60, 0.1);
     padding: 15px;
-    border-radius: 4px;
+    border-radius: 8px;
     margin-bottom: 20px;
-    text-align: center;
+    border-left: 4px solid #e74c3c;
 }
 
-/* Responsive design */
-@media (min-width: 768px) {
-    .settings-container {
-        grid-template-columns: 1fr 1fr;
-    }
-}
-
+/* Responsive */
 @media (max-width: 768px) {
-    .settings-container {
-        gap: 20px;
-    }
-    
-    .profile-section, .password-section {
-        padding: 20px;
-    }
+    .settings-container { grid-template-columns: 1fr; }
 }

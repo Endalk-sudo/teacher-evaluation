@@ -65,8 +65,8 @@ foreach ($enrolled_courses as $course) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="../style.css">
-    <link rel="stylesheet" href="student.css">
+    <link rel="stylesheet" href="../style.css?v=7">
+    <link rel="stylesheet" href="student.css?v=7">
     <title>Student Dashboard - Teacher Evaluation System</title>
 </head>
 
@@ -77,7 +77,7 @@ foreach ($enrolled_courses as $course) {
         <?php include '../includes/sidebar_student.php'; ?>
 
         <main class="student-dashboard-main">
-            <h1 class="student-welcome-message">Welcome <?php echo htmlspecialchars($user_fullname); ?>, 👋</h1>
+            <h1 class="student-welcome-message">Welcome <?php echo htmlspecialchars($_SESSION['user_fullname'] ?? 'Student'); ?>, 👋</h1>
             <div class="student-profile-detaile-container">
                 <div class="student-profile-content">
                     <p><?php echo htmlspecialchars($student['full_name']); ?></p>

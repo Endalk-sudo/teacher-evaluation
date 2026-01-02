@@ -72,8 +72,8 @@ $overall_avg_rating = $stmt->fetch(PDO::FETCH_ASSOC)['overall_avg_rating'];
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="../style.css">
-    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="../style.css?v=6">
+    <link rel="stylesheet" href="dashboard.css?v=6">
     <title>Teacher Dashboard - Teacher Evaluation System</title>
 </head>
 
@@ -84,7 +84,7 @@ $overall_avg_rating = $stmt->fetch(PDO::FETCH_ASSOC)['overall_avg_rating'];
         <?php include '../includes/sidebar_teacher.php'; ?>
 
         <main class="teacher-dashboard-main">
-            <h1 class="teacher-welcome-message">Welcome <?php echo htmlspecialchars($user_fullname); ?>, 👋</h1>
+            <h1 class="teacher-welcome-message">Welcome <?php echo htmlspecialchars($_SESSION['user_fullname'] ?? 'Teacher'); ?>, 👋</h1>
             <div class="teacher-profile-detaile-container">
                 <div class="teacher-profile-content">
                     <p><?php echo htmlspecialchars($teacher['full_name']); ?></p>
@@ -99,7 +99,7 @@ $overall_avg_rating = $stmt->fetch(PDO::FETCH_ASSOC)['overall_avg_rating'];
 
             <div class="dashboard-stats">
                 <div class="stat-card">
-                    <h3><?php echo number_format($overall_avg_rating, 1); ?>/5</h3>
+                    <h3><?php echo number_format((float)$overall_avg_rating, 1); ?>/5</h3>
                     <p>Average Rating</p>
                 </div>
                 <div class="stat-card">

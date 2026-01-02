@@ -130,9 +130,10 @@ if ($db) {
         <div class="register-container">
             <h1>Create Your Account</h1>
 
-            <?php if (isset($success_message)): ?>
-                <div class="success-message"><?php echo htmlspecialchars($success_message); ?></div>
-                <p><a href="login.php">Click here to login</a></p>
+            <?php if (!empty($success_message)): ?>
+                <div class="success-message" style="background-color: #d4edda; color: #155724; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #c3e6cb;">
+                    <?php echo htmlspecialchars($success_message); ?>
+                </div>
             <?php endif; ?>
 
             <?php if (isset($errors['general'])): ?>

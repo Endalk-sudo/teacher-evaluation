@@ -126,8 +126,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['change_password'])) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="../style.css">
-    <link rel="stylesheet" href="settings.css">
+    <link rel="stylesheet" href="../style.css?v=6">
+    <link rel="stylesheet" href="settings.css?v=6">
     <title>Settings - Teacher Evaluation System</title>
 </head>
 
@@ -137,7 +137,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['change_password'])) {
     <section class="main-content">
         <?php include '../includes/sidebar_teacher.php'; ?>
 
-        <main class="settings-main">
+        <main class="teacher-settings-main">
             <h1>Account Settings</h1>
 
             <?php if (isset($success_message)): ?>

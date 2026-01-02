@@ -46,6 +46,64 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// Ensure current_semester column exists (Auto-migration)
+try {
+    $check_col = $db->query("SHOW COLUMNS FROM academic_years LIKE 'current_semester'");
+    if ($check_col->rowCount() == 0) {
+        $db->exec("ALTER TABLE academic_years ADD COLUMN current_semester ENUM('Semester 1', 'Semester 2', 'Semester 3') DEFAULT 'Semester 1'");
+    }
+} catch (PDOException $e) {
+    // Ignore
+}
+
+// Handle Add Academic Year
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_academic_year'])) {
+    $year_name = trim($_POST['year_name']);
+    $start_date = $_POST['start_date'];
+    $end_date = $_POST['end_date'];
+
+    if (!empty($year_name) && !empty($start_date) && !empty($end_date)) {
+        try {
+            $stmt = $db->prepare("INSERT INTO academic_years (year_name, start_date, end_date, status, current_semester) VALUES (:name, :start, :end, 'upcoming', 'Semester 1')");
+            $stmt->execute([':name' => $year_name, ':start' => $start_date, ':end' => $end_date]);
+            $message = "Academic year added successfully.";
+        } catch (PDOException $e) {
+            $message = "Error: " . $e->getMessage();
+        }
+    } else {
+        $message = "All fields are required.";
+    }
+}
+
+// Handle Set Active Year
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['set_active_year'])) {
+    $year_id = $_POST['year_id'];
+    try {
+        $db->beginTransaction();
+        $db->query("UPDATE academic_years SET status = 'inactive' WHERE status = 'active'");
+        $stmt = $db->prepare("UPDATE academic_years SET status = 'active' WHERE id = :id");
+        $stmt->execute([':id' => $year_id]);
+        $db->commit();
+        $message = "Active academic year updated.";
+    } catch (PDOException $e) {
+        $db->rollBack();
+        $message = "Error: " . $e->getMessage();
+    }
+}
+
+// Handle Update Semester
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_semester'])) {
+    $year_id = $_POST['year_id'];
+    $semester = $_POST['semester'];
+    try {
+        $stmt = $db->prepare("UPDATE academic_years SET current_semester = :semester WHERE id = :id");
+        $stmt->execute([':semester' => $semester, ':id' => $year_id]);
+        $message = "Semester updated successfully.";
+    } catch (PDOException $e) {
+        $message = "Error: " . $e->getMessage();
+    }
+}
+
 $departments = $db->query("SELECT * FROM departments ORDER BY name")->fetchAll(PDO::FETCH_ASSOC);
 $sections = $db->query("SELECT s.*, d.name as dept_name FROM sections s JOIN departments d ON s.department_id = d.id ORDER BY s.name")->fetchAll(PDO::FETCH_ASSOC);
 $academic_years = $db->query("SELECT * FROM academic_years ORDER BY year_name DESC")->fetchAll(PDO::FETCH_ASSOC);
@@ -57,8 +115,8 @@ $academic_years = $db->query("SELECT * FROM academic_years ORDER BY year_name DE
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="../style.css">
-    <link rel="stylesheet" href="settings.css">
+    <link rel="stylesheet" href="../style.css?v=8">
+    <link rel="stylesheet" href="settings.css?v=8">
     <title>Admin - Settings</title>
 </head>
 
@@ -145,22 +203,67 @@ $academic_years = $db->query("SELECT * FROM academic_years ORDER BY year_name DE
                         <h2>Academic Years</h2>
                     </div>
                     <div class="card-body">
-                        <table class="data-table" style="width: 100%; border-collapse: collapse;">
+                        <table class="data-table" style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
                             <thead>
-                                <tr>
-                                    <th>Year</th>
-                                    <th>Status</th>
+                                <tr style="border-bottom: 2px solid #eee;">
+                                    <th style="text-align:left; padding:10px; width:40%;">Year</th>
+                                    <th style="padding:10px; width:30%;">Semester</th>
+                                    <th style="padding:10px; width:15%;">Status</th>
+                                    <th style="text-align:right; padding:10px; width:15%;">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <?php foreach ($academic_years as $ay): ?>
-                                    <tr>
-                                        <td><?php echo htmlspecialchars($ay['year_name']); ?></td>
-                                        <td><span class="status-badge <?php echo $ay['status']; ?>"><?php echo ucfirst($ay['status']); ?></span></td>
+                                    <tr style="border-bottom: 1px solid #eee;">
+                                        <td style="padding:10px;">
+                                            <strong><?php echo htmlspecialchars($ay['year_name']); ?></strong><br>
+                                            <span style="font-size:0.8rem; color:#666;"><?php echo $ay['start_date'] . ' - ' . $ay['end_date']; ?></span>
+                                        </td>
+                                        <td style="padding:10px;">
+                                            <?php if ($ay['status'] == 'active'): ?>
+                                                <form method="POST" style="display:flex; gap:5px; align-items:center;">
+                                                    <input type="hidden" name="year_id" value="<?php echo $ay['id']; ?>">
+                                                    <select name="semester" class="form-select" onchange="this.form.submit()" style="padding:5px; font-size:0.9rem;">
+                                                        <option value="Semester 1" <?php echo ($ay['current_semester'] ?? '') == 'Semester 1' ? 'selected' : ''; ?>>Semester 1</option>
+                                                        <option value="Semester 2" <?php echo ($ay['current_semester'] ?? '') == 'Semester 2' ? 'selected' : ''; ?>>Semester 2</option>
+                                                        <option value="Semester 3" <?php echo ($ay['current_semester'] ?? '') == 'Semester 3' ? 'selected' : ''; ?>>Semester 3</option>
+                                                    </select>
+                                                    <input type="hidden" name="update_semester" value="1">
+                                                </form>
+                                            <?php else: ?>
+                                                <span style="color:#999;"><?php echo htmlspecialchars($ay['current_semester'] ?? 'N/A'); ?></span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td style="padding:10px; text-align:center;">
+                                            <span class="status-badge <?php echo $ay['status']; ?>"
+                                                style="padding: 4px 10px; border-radius: 12px; font-size: 0.8rem;
+                                                  background: <?php echo $ay['status'] == 'active' ? '#d4edda' : '#f8d7da'; ?>;
+                                                  color: <?php echo $ay['status'] == 'active' ? '#155724' : '#721c24'; ?>;">
+                                                <?php echo ucfirst($ay['status']); ?>
+                                            </span>
+                                        </td>
+                                        <td style="padding:10px; text-align:right;">
+                                            <?php if ($ay['status'] !== 'active'): ?>
+                                                <form method="POST" style="display:inline;">
+                                                    <input type="hidden" name="year_id" value="<?php echo $ay['id']; ?>">
+                                                    <button type="submit" name="set_active_year" class="secondary-btn" style="padding: 5px 10px; font-size: 0.8rem;">Set Active</button>
+                                                </form>
+                                            <?php endif; ?>
+                                        </td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
                         </table>
+
+                        <h3 style="font-size: 1rem; margin-bottom: 10px; border-top: 1px solid #eee; padding-top: 15px;">Add New Year</h3>
+                        <form method="POST" class="add-academic-year-form" style="display: flex; flex-direction: column; gap: 10px;">
+                            <input type="text" name="year_name" placeholder="Year Name (e.g. 2024/25)" required style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                            <div style="display: flex; gap: 10px;">
+                                <input type="date" name="start_date" required style="flex:1; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                                <input type="date" name="end_date" required style="flex:1; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                            </div>
+                            <button type="submit" name="add_academic_year" class="secondary-btn" style="width:100%">Add Academic Year</button>
+                        </form>
                     </div>
                 </div>
             </div>

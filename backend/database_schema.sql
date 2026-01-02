@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS academic_years (
     start_date DATE NOT NULL,
     end_date DATE NOT NULL,
     status ENUM('active', 'inactive', 'upcoming', 'completed') DEFAULT 'upcoming',
+    current_semester ENUM('Semester 1', 'Semester 2', 'Semester 3') DEFAULT 'Semester 1',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -190,8 +191,8 @@ INSERT INTO departments (name, description) VALUES
 ('Mechanical Engineering', 'Department of Mechanical Engineering');
 
 -- Seed data: Academic year
-INSERT INTO academic_years (year_name, start_date, end_date, status) VALUES
-('2024/25', '2024-09-01', '2025-06-30', 'active');
+INSERT INTO academic_years (year_name, start_date, end_date, status, current_semester) VALUES
+('2024/25', '2024-09-01', '2025-06-30', 'active', 'Semester 1');
 
 -- Seed data: Sections
 INSERT INTO sections (name, description, year_level, department_id, academic_year_id) VALUES

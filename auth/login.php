@@ -118,21 +118,21 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 <button type="submit" class="login-btn">Login</button>
             </form>
             <p class="register-link">Don't have an account? <a href="register.php">Register here</a></p>
-        </div>
 
-        <!-- Demo Tools Section -->
-        <div class="demo-tools" style="margin-top: 30px; padding: 20px; background: rgba(255, 255, 255, 0.1); border-radius: 12px; border: 1px dashed rgba(255,255,255,0.3); max-width: 400px;">
-            <h3 style="color: #fff; margin-bottom: 15px; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;">🧪 Demo Tools</h3>
-            <button id="seed-demo-btn" type="button" style="width: 100%; padding: 12px; margin-bottom: 15px; background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; transition: all 0.3s ease;">
-                🔧 Initialize Demo Data
-            </button>
-            <div id="seed-message" style="display: none; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 13px;"></div>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                <button type="button" class="quick-login-btn" data-role="admin" style="flex: 1; min-width: 80px; padding: 10px; background: #10b981; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600;">Admin</button>
-                <button type="button" class="quick-login-btn" data-role="teacher" style="flex: 1; min-width: 80px; padding: 10px; background: #3b82f6; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600;">Teacher</button>
-                <button type="button" class="quick-login-btn" data-role="student" style="flex: 1; min-width: 80px; padding: 10px; background: #f59e0b; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600;">Student</button>
+            <!-- Demo Tools Section -->
+            <div class="demo-tools" style="margin-top: 30px; padding: 20px; background: #f8f9fa; border-radius: 12px; border: 1px dashed #dee2e6; width: 100%;">
+                <h3 style="color: #6c757d; margin-bottom: 15px; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;">🧪 Demo Tools</h3>
+                <button id="seed-demo-btn" type="button" style="width: 100%; padding: 12px; margin-bottom: 15px; background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; transition: all 0.3s ease;">
+                    🔧 Initialize Demo Data
+                </button>
+                <div id="seed-message" style="display: none; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 13px;"></div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" class="quick-login-btn" data-role="admin" style="flex: 1; min-width: 80px; padding: 10px; background: #10b981; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600;">Admin</button>
+                    <button type="button" class="quick-login-btn" data-role="teacher" style="flex: 1; min-width: 80px; padding: 10px; background: #3b82f6; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600;">Teacher</button>
+                    <button type="button" class="quick-login-btn" data-role="student" style="flex: 1; min-width: 80px; padding: 10px; background: #f59e0b; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600;">Student</button>
+                </div>
+                <p style="font-size: 11px; color: #6c757d; margin-top: 12px; text-align: center;">Click a role button to auto-fill credentials after seeding.</p>
             </div>
-            <p style="font-size: 11px; color: rgba(255,255,255,0.6); margin-top: 12px; text-align: center;">Click a role button to auto-fill credentials after seeding.</p>
         </div>
     </main>
 
