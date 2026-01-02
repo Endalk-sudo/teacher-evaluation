@@ -33,22 +33,16 @@ $stmt->bindParam(':student_id', $user_id);
 $stmt->execute();
 $teachers = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// Get already submitted evaluations to know which teachers have been evaluated
-$submitted_evals_query = "
-    SELECT DISTINCT e.teacher_id 
-    FROM evaluations e 
-    WHERE e.student_id = :student_id AND e.status = 'submitted'
-";
-
-$stmt = $db->prepare($submitted_evals_query);
+// Re-fetch submitted evals with course_id for better matching
+$submitted_raw_query = "SELECT course_id, teacher_id FROM evaluations WHERE student_id = :student_id AND status = 'submitted'";
+$stmt = $db->prepare($submitted_raw_query);
 $stmt->bindParam(':student_id', $user_id);
 $stmt->execute();
-$submitted_evals = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$submitted_raw = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// Create an array of submitted teacher IDs
-$submitted_teachers = [];
-foreach ($submitted_evals as $eval) {
-    $submitted_teachers[] = $eval['teacher_id'];
+$submitted_pairs = [];
+foreach ($submitted_raw as $eval) {
+    $submitted_pairs[] = $eval['course_id'] . '_' . $eval['teacher_id'];
 }
 ?>
 
@@ -71,7 +65,12 @@ foreach ($submitted_evals as $eval) {
 
         <main class="my-teachers-main">
             <h1>My Teachers</h1>
-            <p>Here are the teachers you are currently taking courses from:</p>
+            <div class="page-header-actions">
+                <p>Here are the teachers you are currently taking courses from:</p>
+                <div class="search-container">
+                    <input type="text" id="teacher-search" placeholder="Search by name or course...">
+                </div>
+            </div>
 
             <?php if (count($teachers) > 0): ?>
                 <div class="teachers-grid">
@@ -79,7 +78,7 @@ foreach ($submitted_evals as $eval) {
                         <div class="teacher-card">
                             <div class="teacher-info">
                                 <div class="teacher-img-layer">
-                                    <img src="<?php echo htmlspecialchars($teacher['profile_pic'] ?? 'https://plus.unsplash.com/premium_photo-1677252438411-9a930d7a5168?q=80&w=880&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'); ?>" alt="Teacher Profile">
+                                    <img src="<?php echo getAvatarUrl($teacher['profile_pic'], $teacher['full_name']); ?>" alt="Teacher Profile">
                                 </div>
                                 <div class="teacher-details">
                                     <h3><?php echo htmlspecialchars($teacher['full_name']); ?></h3>
@@ -91,11 +90,11 @@ foreach ($submitted_evals as $eval) {
 
                             <div class="teacher-courses">
                                 <h4>Courses:</h4>
-                                <ul>
+                                <ul class="course-eval-list">
                                     <?php
                                     // Get courses for this specific teacher
                                     $course_query = "
-                                        SELECT c.name, c.course_code
+                                        SELECT c.id as course_id, c.name, c.course_code
                                         FROM student_enrollments se
                                         JOIN courses c ON se.course_id = c.id
                                         JOIN teacher_assignments ta ON ta.course_id = c.id AND ta.section_id = se.section_id
@@ -105,26 +104,24 @@ foreach ($submitted_evals as $eval) {
                                     ";
                                     $course_stmt = $db->prepare($course_query);
                                     $course_stmt->bindParam(':student_id', $user_id);
-                                    $course_stmt->bindParam(':teacher_id', $teacher['user_id']);
+                                    $course_stmt->bindParam(':teacher_id', $teacher['teacher_id_pk']);
                                     $course_stmt->execute();
                                     $courses = $course_stmt->fetchAll(PDO::FETCH_ASSOC);
 
                                     foreach ($courses as $course):
+                                        $course_pair = $course['course_id'] . '_' . $teacher['teacher_id_pk'];
+                                        $is_course_evaluated = in_array($course_pair, $submitted_pairs);
                                     ?>
-                                        <li><?php echo htmlspecialchars($course['course_code'] . ' - ' . $course['name']); ?></li>
+                                        <li class="course-item">
+                                            <span class="course-info"><?php echo htmlspecialchars($course['course_code'] . ' - ' . $course['name']); ?></span>
+                                            <?php if ($is_course_evaluated): ?>
+                                                <span class="status-tag evaluated">✓ Done</span>
+                                            <?php else: ?>
+                                                <a href="evaluation-page.php?course_id=<?php echo $course['course_id']; ?>&teacher_id=<?php echo $teacher['teacher_id_pk']; ?>" class="mini-eval-btn">Evaluate</a>
+                                            <?php endif; ?>
+                                        </li>
                                     <?php endforeach; ?>
                                 </ul>
-                            </div>
-
-                            <div class="teacher-actions">
-                                <?php
-                                $has_evaluated = in_array($teacher['user_id'], $submitted_teachers);
-                                if ($has_evaluated):
-                                ?>
-                                    <span class="evaluated-status">✓ Evaluated</span>
-                                <?php else: ?>
-                                    <a href="evaluation-page.php?teacher_id=<?php echo $teacher['user_id']; ?>" class="evaluate-btn">Evaluate</a>
-                                <?php endif; ?>
                             </div>
                         </div>
                     <?php endforeach; ?>

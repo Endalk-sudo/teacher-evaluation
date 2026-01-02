@@ -55,9 +55,9 @@ $evaluations = $stmt->fetchAll(PDO::FETCH_ASSOC);
             <p>Here are the evaluations you have submitted:</p>
 
             <?php if (count($evaluations) > 0): ?>
-                <div class="evaluations-list">
+                <div class="completed-grid">
                     <?php foreach ($evaluations as $evaluation): ?>
-                        <div class="evaluation-item">
+                        <div class="evaluation-detail-card">
                             <div class="evaluation-header">
                                 <h3><?php echo htmlspecialchars($evaluation['course_code'] . ' - ' . $evaluation['course_name']); ?></h3>
                                 <p><strong>Teacher:</strong> <?php echo htmlspecialchars($evaluation['teacher_name']); ?></p>

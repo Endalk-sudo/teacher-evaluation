@@ -14,7 +14,7 @@ $profile_pic = $_SESSION['profile_pic'] ?? $base_path . 'img/profile.png';
     <div class="profile-container">
         <div class="profile">
             <div class="img-layer">
-                <img class="img" src="<?php echo htmlspecialchars($profile_pic); ?>" alt="Profile">
+                <img class="img" src="<?php echo getAvatarUrl($_SESSION['user_pic'] ?? null, $_SESSION['user_fullname'] ?? 'User'); ?>" alt="Profile">
             </div>
             <span><?php echo htmlspecialchars($display_name); ?>
                 <ul class="profile-items">

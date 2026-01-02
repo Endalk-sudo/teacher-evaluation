@@ -1,11 +1,9 @@
 <?php
-session_start();
+require_once '../includes/session_control.php';
+require_once '../backend/config.php';
 
-// Check if user is logged in
-if (!isset($_SESSION['user_id'])) {
-    header("Location: ../auth/login.php");
-    exit();
-}
+// Check if user is student
+checkRole('student');
 
 // Include database configuration
 require_once '../backend/config.php';
@@ -148,28 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['change_password'])) {
 </head>
 
 <body>
-    <header class="header-container">
-        <div class="app-name">
-            <a href="/">
-                <span>🧑‍🏫 T-E System</span>
-            </a>
-        </div>
-
-        <div class="profile-container">
-            <div class="profile">
-                <div class="img-layer">
-                    <img class="img" src="<?php echo htmlspecialchars($student['profile_pic']); ?>" alt="Profile">
-                </div>
-                <span><?php echo htmlspecialchars($user_fullname); ?>
-                    <ul class="profile-items">
-                        <li class="profile-item"><a class="profile-link" href="../auth/logout.php">Log Out</a></li>
-                        <li class="profile-item"><a class="profile-link" href="settings.php">Settings</a></li>
-                        <li class="profile-item"><a class="profile-link" href="#">Help</a></li>
-                    </ul>
-                </span>
-            </div>
-        </div>
-    </header>
+    <?php include '../includes/header.php'; ?>
 
     <section class="main-content">
         <aside class="sidebar">

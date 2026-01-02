@@ -82,6 +82,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($stmt->execute()) {
                 $message = "User status updated to $new_status.";
             }
+        } elseif ($action === 'reset_password') {
+            $id = $_POST['id'];
+            $new_password = $_POST['password'];
+
+            if (strlen($new_password) < 6) {
+                $error = "Password must be at least 6 characters.";
+            } else {
+                $password_hash = password_hash($new_password, PASSWORD_DEFAULT);
+                $stmt = $db->prepare("UPDATE users SET password_hash = :hash WHERE id = :id");
+                $stmt->bindParam(':hash', $password_hash);
+                $stmt->bindParam(':id', $id);
+                if ($stmt->execute()) {
+                    $message = "Password has been reset successfully.";
+                } else {
+                    $error = "Error resetting password.";
+                }
+            }
         }
     }
 }
@@ -214,6 +231,10 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
                                                     <?php echo $user['status'] == 'active' ? 'Deactivate' : 'Activate'; ?>
                                                 </button>
                                             </form>
+                                            <button class="action-btn reset-pwd-btn"
+                                                data-id="<?php echo $user['id']; ?>"
+                                                data-name="<?php echo $user['full_name']; ?>"
+                                                style="background-color: #6f42c1; color: white;">Reset Pwd</button>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -267,6 +288,10 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
                                                     <?php echo $user['status'] == 'active' ? 'Deactivate' : 'Activate'; ?>
                                                 </button>
                                             </form>
+                                            <button class="action-btn reset-pwd-btn"
+                                                data-id="<?php echo $user['id']; ?>"
+                                                data-name="<?php echo $user['full_name']; ?>"
+                                                style="background-color: #6f42c1; color: white;">Reset Pwd</button>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -304,6 +329,10 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
                                             data-email="<?php echo $user['email']; ?>"
                                             data-role="<?php echo $user['role']; ?>"
                                             data-status="<?php echo $user['status']; ?>">Edit</button>
+                                        <button class="action-btn reset-pwd-btn"
+                                            data-id="<?php echo $user['id']; ?>"
+                                            data-name="<?php echo $user['full_name']; ?>"
+                                            style="background-color: #6f42c1; color: white;">Reset Pwd</button>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -370,6 +399,26 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
                 </div>
                 <div class="form-actions" style="margin-top: 20px;">
                     <button type="submit" class="primary-btn" id="save-user-btn" style="width: 100%;">Save User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Reset Password Modal -->
+    <div id="reset-modal" class="modal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
+        <div class="modal-content" style="background: white; padding: 20px; border-radius: 8px; width: 400px; max-width: 90%;">
+            <span class="close-reset-modal" style="float: right; cursor: pointer; font-size: 24px;">&times;</span>
+            <h2>Reset Password</h2>
+            <p id="reset-user-name" style="margin-bottom: 15px; color: #666; font-weight: bold;"></p>
+            <form id="reset-form" method="POST">
+                <input type="hidden" name="action" value="reset_password">
+                <input type="hidden" name="id" id="reset-user-id">
+                <div class="form-group">
+                    <label>New Password</label>
+                    <input type="password" name="password" required minlength="6" placeholder="Enter new password">
+                </div>
+                <div class="form-actions" style="margin-top: 20px;">
+                    <button type="submit" class="primary-btn" style="width: 100%; background-color: #6f42c1;">Confirm Reset</button>
                 </div>
             </form>
         </div>
@@ -443,6 +492,23 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
                     const text = tr.textContent.toLowerCase();
                     tr.style.display = text.includes(query) ? '' : 'none';
                 });
+            });
+
+            // Password Reset Modal logic
+            const resetModal = document.getElementById('reset-modal');
+            const closeResetModal = document.querySelector('.close-reset-modal');
+
+            document.querySelectorAll('.reset-pwd-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.getElementById('reset-user-id').value = btn.dataset.id;
+                    document.getElementById('reset-user-name').textContent = "User: " + btn.dataset.name;
+                    resetModal.style.display = 'flex';
+                });
+            });
+
+            closeResetModal.addEventListener('click', () => resetModal.style.display = 'none');
+            window.addEventListener('click', (e) => {
+                if (e.target === resetModal) resetModal.style.display = 'none';
             });
         });
     </script>
