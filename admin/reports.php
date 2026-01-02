@@ -59,7 +59,7 @@ $teacher_results = $db->query($query)->fetchAll(PDO::FETCH_ASSOC);
             <div class="summary-cards" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px;">
                 <div class="summary-card" style="background: white; padding: 20px; border-radius: 8px; border: 1px solid #ddd; text-align: center;">
                     <h3 style="color: #666; font-size: 14px; margin-bottom: 10px;">Avg. Rating</h3>
-                    <div style="font-size: 32px; font-weight: bold; color: var(--primary-color);"><?php echo number_format($avg_rating, 1); ?></div>
+                    <div style="font-size: 32px; font-weight: bold; color: var(--primary-color);"><?php echo number_format($avg_rating ?? 0, 1); ?></div>
                 </div>
                 <div class="summary-card" style="background: white; padding: 20px; border-radius: 8px; border: 1px solid #ddd; text-align: center;">
                     <h3 style="color: #666; font-size: 14px; margin-bottom: 10px;">Participation</h3>
@@ -102,7 +102,7 @@ $teacher_results = $db->query($query)->fetchAll(PDO::FETCH_ASSOC);
                                 <td style="padding: 12px;"><?php echo htmlspecialchars($tr['dept_name']); ?></td>
                                 <td style="padding: 12px;"><?php echo htmlspecialchars($tr['course_name']); ?></td>
                                 <td style="padding: 12px; text-align: center;"><?php echo $tr['response_count']; ?></td>
-                                <td style="padding: 12px; text-align: center; font-weight: bold;"><?php echo number_format($tr['avg_score'], 2); ?></td>
+                                <td style="padding: 12px; text-align: center; font-weight: bold;"><?php echo number_format($tr['avg_score'] ?? 0, 2); ?></td>
                                 <td style="padding: 12px; text-align: center;">
                                     <?php
                                     $score = $tr['avg_score'];

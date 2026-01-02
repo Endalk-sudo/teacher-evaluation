@@ -205,11 +205,24 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($evaluation_period)) {
                     <div class="error-message"><?php echo htmlspecialchars($form_error); ?></div>
                 <?php endif; ?>
 
+                <div class="evaluation-progress">
+                    <div class="progress-header">
+                        <h3>Evaluation Progress</h3>
+                        <span class="progress-count">0 of <?php echo count($criteria); ?> completed</span>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar-fill" id="progress-fill" style="width: 0%;"></div>
+                    </div>
+                </div>
+
                 <form id="evaluation-form" method="POST" action="">
                     <div class="evaluation-form">
-                        <?php foreach ($criteria as $criterion): ?>
-                            <div class="criterion">
-                                <h3><?php echo htmlspecialchars($criterion['title']); ?></h3>
+                        <?php foreach ($criteria as $index => $criterion): ?>
+                            <div class="criterion" data-criterion-id="<?php echo $criterion['id']; ?>">
+                                <div class="criterion-header">
+                                    <div class="criterion-number"><?php echo $index + 1; ?></div>
+                                    <h3><?php echo htmlspecialchars($criterion['title']); ?></h3>
+                                </div>
                                 <p class="criterion-description"><?php echo htmlspecialchars($criterion['description']); ?></p>
 
                                 <div class="rating-scale">
@@ -246,6 +259,55 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($evaluation_period)) {
     <footer>
         <p>Teacher Evaluation System &copy; <?php echo date('Y'); ?> - All Rights Reserved</p>
     </footer>
+
+    <script>
+        // Handle rating option selection styling and progress tracking
+        document.addEventListener('DOMContentLoaded', function() {
+            const ratingOptions = document.querySelectorAll('.rating-option input[type="radio"]');
+            const totalCriteria = <?php echo count($criteria); ?>;
+            const progressFill = document.getElementById('progress-fill');
+            const progressCount = document.querySelector('.progress-count');
+
+            function updateProgress() {
+                const completedCriteria = new Set();
+                ratingOptions.forEach(function(radio) {
+                    if (radio.checked) {
+                        const criterionId = radio.closest('.criterion').dataset.criterionId;
+                        completedCriteria.add(criterionId);
+                    }
+                });
+
+                const completedCount = completedCriteria.size;
+                const progressPercent = (completedCount / totalCriteria) * 100;
+
+                progressFill.style.width = progressPercent + '%';
+                progressCount.textContent = completedCount + ' of ' + totalCriteria + ' completed';
+            }
+
+            ratingOptions.forEach(function(radio) {
+                radio.addEventListener('change', function() {
+                    // Remove selected class from all options in the same group
+                    const groupName = this.name;
+                    const groupOptions = document.querySelectorAll(`input[name="${groupName}"]`);
+
+                    groupOptions.forEach(function(option) {
+                        option.closest('.rating-option').classList.remove('selected');
+                    });
+
+                    // Add selected class to the checked option
+                    if (this.checked) {
+                        this.closest('.rating-option').classList.add('selected');
+                    }
+
+                    // Update progress
+                    updateProgress();
+                });
+            });
+
+            // Initial progress update
+            updateProgress();
+        });
+    </script>
 
 </body>
 

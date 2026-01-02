@@ -11,8 +11,14 @@
 }
 
 @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .my-teachers-main h1 {
@@ -49,7 +55,7 @@
     outline: none;
     border-color: var(--primary-black);
     background-color: #fff;
-    box-shadow: 0 0 0 4px rgba(0,0,0,0.05);
+    box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.05);
 }
 
 .my-teachers-main > p {
@@ -68,7 +74,7 @@
     background: #ffffff;
     border-radius: 24px;
     padding: 30px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
     border: 1px solid #edf2f7;
     display: flex;
     flex-direction: column;
@@ -80,7 +86,7 @@
 
 .teacher-card:hover {
     transform: translateY(-8px);
-    box-shadow: 0 12px 30px rgba(0,0,0,0.1);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.1);
 }
 
 .teacher-info {
@@ -146,6 +152,55 @@
     font-size: 0.95rem;
 }
 
+.course-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.course-item:last-child {
+    border-bottom: none;
+}
+
+.course-info {
+    flex: 1;
+    font-weight: 500;
+}
+
+.status-tag {
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.status-tag.evaluated {
+    background-color: rgba(39, 174, 96, 0.1);
+    color: #27ae60;
+}
+
+.mini-eval-btn {
+    background-color: var(--primary-black);
+    color: white;
+    padding: 6px 12px;
+    text-decoration: none;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 0.8rem;
+    transition: all 0.2s;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.mini-eval-btn:hover {
+    background-color: #333;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
+
 .teacher-actions {
     margin-top: auto;
     text-align: right;
@@ -164,13 +219,13 @@
     font-weight: 600;
     font-size: 0.9rem;
     transition: all 0.2s;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
 }
 
 .evaluate-btn:hover {
     background-color: #333;
     transform: translateY(-2px);
-    box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
 }
 
 .evaluated-status {
@@ -199,16 +254,16 @@
         flex-direction: column;
         text-align: center;
     }
-    
+
     .teacher-img-layer {
         margin-right: 0;
         margin-bottom: 15px;
     }
-    
+
     .teacher-actions {
         text-align: center;
     }
-    
+
     .evaluate-btn {
         width: 100%;
     }
