@@ -92,13 +92,13 @@ $overall_avg_rating = $stmt->fetch(PDO::FETCH_ASSOC)['overall_avg_rating'];
                     <p>Email: <?php echo htmlspecialchars($teacher['email']); ?></p>
                 </div>
                 <div class="teacher-profile-img-layer">
-                    <img src="<?php echo htmlspecialchars($teacher['profile_pic']); ?>" alt="Profile Picture">
+                    <img src="<?php echo htmlspecialchars($teacher['profile_pic'] ?? '../assets/default-profile.png'); ?>" alt="Profile Picture">
                 </div>
             </div>
 
             <div class="dashboard-stats">
                 <div class="stat-card">
-                    <h3><?php echo number_format((float)$overall_avg_rating, 1); ?>/5</h3>
+                    <h3><?php echo number_format((float)($overall_avg_rating ?? 0), 1); ?>/5</h3>
                     <p>Average Rating</p>
                 </div>
                 <div class="stat-card">
@@ -129,7 +129,7 @@ $overall_avg_rating = $stmt->fetch(PDO::FETCH_ASSOC)['overall_avg_rating'];
                         <?php endforeach; ?>
                     </div>
                 <?php else: ?>
-                    <p>No courses assigned yet.</p>
+                    <p class="empty-state">No courses assigned yet.</p>
                 <?php endif; ?>
             </div>
 
@@ -149,7 +149,7 @@ $overall_avg_rating = $stmt->fetch(PDO::FETCH_ASSOC)['overall_avg_rating'];
                         <?php endforeach; ?>
                     </div>
                 <?php else: ?>
-                    <p>No recent evaluations yet.</p>
+                    <p class="empty-state">No recent evaluations yet.</p>
                 <?php endif; ?>
             </div>
         </main>
