@@ -1,26 +1,32 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
-class Database {
+
+class Database
+{
     private $host = "localhost";
     private $db_name = "web_project";
     private $username = "root";
     private $password = "126040275";
     public $conn;
 
-    public function getConnection() {
+    public function getConnection()
+    {
         $this->conn = null;
         try {
             $this->conn = new PDO("mysql:host=" . $this->host . ";dbname=" . $this->db_name, $this->username, $this->password);
             $this->conn->exec("set names utf8");
-        } catch(PDOException $exception) {
+        } catch (PDOException $exception) {
             $this->conn = null;
         }
         return $this->conn;
     }
 }
 
-function sendResponse($statusCode, $message, $data = null) {
+function sendResponse($statusCode, $message, $data = null)
+{
     http_response_code($statusCode);
     header('Content-Type: application/json');
     $response = ['message' => $message];
@@ -30,4 +36,3 @@ function sendResponse($statusCode, $message, $data = null) {
     echo json_encode($response);
     exit();
 }
-?>

@@ -1,7 +1,45 @@
 -- Teacher Evaluation System Database Schema
+SET FOREIGN_KEY_CHECKS = 0;
 
--- Users table (for students, teachers, and administrators)
-CREATE TABLE users (
+-- Create Database if not exists
+CREATE DATABASE IF NOT EXISTS web_project;
+USE web_project;
+
+-- 1. Departments table (Basic hierarchy)
+CREATE TABLE IF NOT EXISTS departments (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    head_id INT DEFAULT NULL, -- ID of the department head (teacher/admin)
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- 2. Academic years table
+CREATE TABLE IF NOT EXISTS academic_years (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    year_name VARCHAR(20) NOT NULL, -- e.g., "2024/25", "2017 E.C."
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    status ENUM('active', 'inactive', 'upcoming', 'completed') DEFAULT 'upcoming',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 3. Sections table
+CREATE TABLE IF NOT EXISTS sections (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    year_level INT, -- 1, 2, 3, 4
+    department_id INT,
+    academic_year_id INT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (department_id) REFERENCES departments(id),
+    FOREIGN KEY (academic_year_id) REFERENCES academic_years(id)
+);
+
+-- 4. Users table (Hierarchy: role, department, section)
+CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id VARCHAR(50) UNIQUE NOT NULL, -- Student ID, Teacher ID, or Admin ID
     username VARCHAR(50) UNIQUE NOT NULL,
@@ -19,42 +57,11 @@ CREATE TABLE users (
     FOREIGN KEY (section_id) REFERENCES sections(id)
 );
 
--- Departments table
-CREATE TABLE departments (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
-    description TEXT,
-    head_id INT, -- ID of the department head (teacher/admin)
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (head_id) REFERENCES users(id)
-);
+-- Now that users exists, add the head_id foreign key constraint to departments
+ALTER TABLE departments ADD CONSTRAINT fk_department_head FOREIGN KEY (head_id) REFERENCES users(id);
 
--- Academic years table
-CREATE TABLE academic_years (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    year_name VARCHAR(20) NOT NULL, -- e.g., "2024/25", "2017 E.C."
-    start_date DATE NOT NULL,
-    end_date DATE NOT NULL,
-    status ENUM('active', 'inactive', 'upcoming', 'completed') DEFAULT 'upcoming',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
--- Sections table (e.g., "Year 1 - Section A", "Year 3 - Stream SE")
-CREATE TABLE sections (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
-    description TEXT,
-    year_level INT, -- 1, 2, 3, 4 for year levels
-    department_id INT,
-    academic_year_id INT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (department_id) REFERENCES departments(id),
-    FOREIGN KEY (academic_year_id) REFERENCES academic_years(id)
-);
-
--- Courses table
-CREATE TABLE courses (
+-- 5. Courses table
+CREATE TABLE IF NOT EXISTS courses (
     id INT AUTO_INCREMENT PRIMARY KEY,
     course_code VARCHAR(20) UNIQUE NOT NULL,
     name VARCHAR(100) NOT NULL,
@@ -70,8 +77,8 @@ CREATE TABLE courses (
     FOREIGN KEY (academic_year_id) REFERENCES academic_years(id)
 );
 
--- Teacher assignments (which teacher teaches which course)
-CREATE TABLE teacher_assignments (
+-- 6. Teacher assignments
+CREATE TABLE IF NOT EXISTS teacher_assignments (
     id INT AUTO_INCREMENT PRIMARY KEY,
     teacher_id INT NOT NULL,
     course_id INT NOT NULL,
@@ -87,8 +94,8 @@ CREATE TABLE teacher_assignments (
     UNIQUE KEY unique_assignment (teacher_id, course_id, section_id, academic_year_id, semester)
 );
 
--- Student enrollments (which students are in which courses/sections)
-CREATE TABLE student_enrollments (
+-- 7. Student enrollments
+CREATE TABLE IF NOT EXISTS student_enrollments (
     id INT AUTO_INCREMENT PRIMARY KEY,
     student_id INT NOT NULL,
     course_id INT NOT NULL,
@@ -104,8 +111,8 @@ CREATE TABLE student_enrollments (
     UNIQUE KEY unique_enrollment (student_id, course_id, section_id, academic_year_id, semester)
 );
 
--- Evaluation periods table
-CREATE TABLE evaluation_periods (
+-- 8. Evaluation periods table
+CREATE TABLE IF NOT EXISTS evaluation_periods (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
     academic_year_id INT NOT NULL,
@@ -118,10 +125,10 @@ CREATE TABLE evaluation_periods (
     FOREIGN KEY (academic_year_id) REFERENCES academic_years(id)
 );
 
--- Evaluation criteria/questions
-CREATE TABLE evaluation_criteria (
+-- 9. Evaluation criteria
+CREATE TABLE IF NOT EXISTS evaluation_criteria (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    category VARCHAR(50) NOT NULL, -- e.g., "Teaching Quality", "Communication"
+    category VARCHAR(50) NOT NULL, -- e.g., "Teaching Quality"
     title VARCHAR(200) NOT NULL,
     description TEXT,
     question_type ENUM('rating', 'text', 'multiple_choice') DEFAULT 'rating',
@@ -134,8 +141,8 @@ CREATE TABLE evaluation_criteria (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
--- Evaluations table (individual evaluation submissions)
-CREATE TABLE evaluations (
+-- 10. Evaluations
+CREATE TABLE IF NOT EXISTS evaluations (
     id INT AUTO_INCREMENT PRIMARY KEY,
     student_id INT NOT NULL,
     teacher_id INT NOT NULL,
@@ -146,7 +153,7 @@ CREATE TABLE evaluations (
     semester ENUM('Semester 1', 'Semester 2', 'Semester 3') DEFAULT 'Semester 1',
     status ENUM('incomplete', 'submitted') DEFAULT 'incomplete',
     submitted_at TIMESTAMP NULL,
-    anonymous BOOLEAN DEFAULT TRUE, -- Whether evaluation is anonymous
+    anonymous BOOLEAN DEFAULT TRUE,
     additional_comments TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -159,21 +166,21 @@ CREATE TABLE evaluations (
     UNIQUE KEY unique_evaluation (student_id, teacher_id, course_id, evaluation_period_id)
 );
 
--- Evaluation answers (individual ratings for each criterion)
-CREATE TABLE evaluation_answers (
+-- 11. Evaluation answers
+CREATE TABLE IF NOT EXISTS evaluation_answers (
     id INT AUTO_INCREMENT PRIMARY KEY,
     evaluation_id INT NOT NULL,
     criterion_id INT NOT NULL,
-    rating_value TINYINT NULL, -- For rating questions
-    text_answer TEXT NULL, -- For text questions
-    choice_answer VARCHAR(200) NULL, -- For multiple choice questions
+    rating_value TINYINT NULL,
+    text_answer TEXT NULL,
+    choice_answer VARCHAR(200) NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (evaluation_id) REFERENCES evaluations(id) ON DELETE CASCADE,
     FOREIGN KEY (criterion_id) REFERENCES evaluation_criteria(id),
     UNIQUE KEY unique_answer (evaluation_id, criterion_id)
 );
 
--- Insert default departments
+-- Seed data: Departments
 INSERT INTO departments (name, description) VALUES
 ('Computer Science', 'Department of Computer Science'),
 ('Software Engineering', 'Department of Software Engineering'),
@@ -182,11 +189,11 @@ INSERT INTO departments (name, description) VALUES
 ('Civil Engineering', 'Department of Civil Engineering'),
 ('Mechanical Engineering', 'Department of Mechanical Engineering');
 
--- Insert default academic year
+-- Seed data: Academic year
 INSERT INTO academic_years (year_name, start_date, end_date, status) VALUES
 ('2024/25', '2024-09-01', '2025-06-30', 'active');
 
--- Insert default sections
+-- Seed data: Sections
 INSERT INTO sections (name, description, year_level, department_id, academic_year_id) VALUES
 ('Year 1 - Section A', 'First year students - Section A', 1, 1, 1),
 ('Year 1 - Section B', 'First year students - Section B', 1, 1, 1),
@@ -197,7 +204,7 @@ INSERT INTO sections (name, description, year_level, department_id, academic_yea
 ('Year 3 - Stream CS', 'Third year Computer Science stream', 3, 1, 1),
 ('Year 4 - Final Year', 'Final year students', 4, 1, 1);
 
--- Insert default evaluation criteria
+-- Seed data: Evaluation criteria
 INSERT INTO evaluation_criteria (category, title, description, question_type, rating_scale_min, rating_scale_max, order_number) VALUES
 ('Teaching Quality', 'How well does the teacher explain concepts?', 'How well does the teacher explain concepts and make the subject understandable?', 'rating', 1, 5, 1),
 ('Communication', 'Is the teacher easy to understand?', 'Is the teacher easy to understand and willing to listen to questions?', 'rating', 1, 5, 2),
@@ -205,3 +212,5 @@ INSERT INTO evaluation_criteria (category, title, description, question_type, ra
 ('Punctuality', 'Does the teacher arrive on time?', 'Does the teacher arrive on time and use class time effectively?', 'rating', 1, 5, 4),
 ('Availability', 'Is the teacher available for help?', 'Is the teacher available for help outside of class hours?', 'rating', 1, 5, 5),
 ('Course Organization', 'Is the course well organized?', 'Is the course content well organized and presented?', 'rating', 1, 5, 6);
+
+SET FOREIGN_KEY_CHECKS = 1;

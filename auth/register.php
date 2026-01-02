@@ -2,9 +2,6 @@
 // Include database configuration
 require_once '../backend/config.php';
 
-// Start session
-session_start();
-
 // Check if user is already logged in
 if (isset($_SESSION['user_id'])) {
     $user_role = $_SESSION['user_role'];
@@ -24,6 +21,11 @@ if (isset($_SESSION['user_id'])) {
     exit();
 }
 
+$errors = [];
+$success_message = '';
+$database = new Database();
+$db = $database->getConnection();
+
 // Process registration if form is submitted
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $username = trim($_POST['username'] ?? '');
@@ -32,101 +34,75 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $user_id = trim($_POST['user-id'] ?? '');
     $password = $_POST['password'] ?? '';
     $confirm_password = $_POST['confirm-password'] ?? '';
-    $role = $_POST['role'] ?? 'student'; // Default to student
+    $role = $_POST['role'] ?? 'student';
+    $dept_id = !empty($_POST['department']) ? $_POST['department'] : null;
+    $section_id = !empty($_POST['section']) ? $_POST['section'] : null;
 
     // Validation
-    $errors = [];
-
-    // Validate username
-    if (empty($username)) {
-        $errors['username'] = 'Username is required';
-    } elseif (!preg_match('/^[a-zA-Z0-9_]+$/', $username)) {
-        $errors['username'] = 'Username can only contain letters, numbers, and underscores';
-    }
-
-    // Validate full name
-    if (empty($full_name)) {
-        $errors['fullName'] = 'Full Name is required';
-    }
-
-    // Validate email
+    if (empty($username)) $errors['username'] = 'Username is required';
+    if (empty($full_name)) $errors['fullName'] = 'Full Name is required';
     if (empty($email)) {
         $errors['email'] = 'Email is required';
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $errors['email'] = 'Invalid email format';
     }
-
-    // Validate user ID
-    if (empty($user_id)) {
-        $errors['user-id'] = 'User ID is required';
-    }
-
-    // Validate password
+    if (empty($user_id)) $errors['user-id'] = 'User ID is required';
     if (empty($password)) {
         $errors['password'] = 'Password is required';
     } elseif (strlen($password) < 6) {
         $errors['password'] = 'Password must be at least 6 characters long';
     }
+    if ($password !== $confirm_password) $errors['confirm-password'] = 'Passwords do not match';
 
-    // Validate confirm password
-    if (empty($confirm_password)) {
-        $errors['confirm-password'] = 'Confirm password is required';
-    } elseif ($password !== $confirm_password) {
-        $errors['confirm-password'] = 'Passwords do not match';
-    }
-
-    // Check if username or email already exists
-    if (empty($errors)) {
-        $database = new Database();
-        $db = $database->getConnection();
-
-        // Check for existing username
-        $stmt = $db->prepare("SELECT id FROM users WHERE username = :username");
-        $stmt->bindParam(':username', $username);
-        $stmt->execute();
-        if ($stmt->rowCount() > 0) {
-            $errors['username'] = 'Username already exists';
-        }
-
-        // Check for existing email
-        $stmt = $db->prepare("SELECT id FROM users WHERE email = :email");
-        $stmt->bindParam(':email', $email);
-        $stmt->execute();
-        if ($stmt->rowCount() > 0) {
-            $errors['email'] = 'Email already exists';
-        }
-
-        // Check for existing user ID
-        $stmt = $db->prepare("SELECT id FROM users WHERE user_id = :user_id");
-        $stmt->bindParam(':user_id', $user_id);
-        $stmt->execute();
-        if ($stmt->rowCount() > 0) {
-            $errors['user-id'] = 'User ID already exists';
-        }
-    }
-
-    // If no errors, register the user
-    if (empty($errors)) {
+    if (empty($errors) && $db) {
         try {
-            $password_hash = password_hash($password, PASSWORD_DEFAULT);
+            // Check for existing username
+            $stmt = $db->prepare("SELECT id FROM users WHERE username = :username");
+            $stmt->execute([':username' => $username]);
+            if ($stmt->rowCount() > 0) $errors['username'] = 'Username already exists';
 
-            $stmt = $db->prepare("INSERT INTO users (user_id, username, full_name, email, password_hash, role) VALUES (:user_id, :username, :full_name, :email, :password_hash, :role)");
-            $stmt->bindParam(':user_id', $user_id);
-            $stmt->bindParam(':username', $username);
-            $stmt->bindParam(':full_name', $full_name);
-            $stmt->bindParam(':email', $email);
-            $stmt->bindParam(':password_hash', $password_hash);
-            $stmt->bindParam(':role', $role);
+            // Check for existing email
+            $stmt = $db->prepare("SELECT id FROM users WHERE email = :email");
+            $stmt->execute([':email' => $email]);
+            if ($stmt->rowCount() > 0) $errors['email'] = 'Email already exists';
 
-            if ($stmt->execute()) {
-                $success_message = "Registration successful! You can now log in.";
-            } else {
-                $errors['general'] = "Registration failed. Please try again.";
+            // Check for existing user ID
+            $stmt = $db->prepare("SELECT id FROM users WHERE user_id = :user_id");
+            $stmt->execute([':user_id' => $user_id]);
+            if ($stmt->rowCount() > 0) $errors['user-id'] = 'User ID already exists';
+
+            if (empty($errors)) {
+                $password_hash = password_hash($password, PASSWORD_DEFAULT);
+                $stmt = $db->prepare("INSERT INTO users (user_id, username, full_name, email, password_hash, role, department_id, section_id, status) VALUES (:user_id, :username, :full_name, :email, :password_hash, :role, :dept_id, :section_id, 'active')");
+                $params = [
+                    ':user_id' => $user_id,
+                    ':username' => $username,
+                    ':full_name' => $full_name,
+                    ':email' => $email,
+                    ':password_hash' => $password_hash,
+                    ':role' => $role,
+                    ':dept_id' => $dept_id,
+                    ':section_id' => $section_id
+                ];
+
+                if ($stmt->execute($params)) {
+                    $success_message = "Registration successful! You can now log in.";
+                } else {
+                    $errors['general'] = "Registration failed. Please try again.";
+                }
             }
         } catch (PDOException $e) {
             $errors['general'] = "Registration failed: " . $e->getMessage();
         }
     }
+}
+
+// Fetch Departments and Sections for the form
+$departments = [];
+$sections = [];
+if ($db) {
+    $departments = $db->query("SELECT id, name FROM departments ORDER BY name")->fetchAll(PDO::FETCH_ASSOC);
+    $sections = $db->query("SELECT id, name FROM sections ORDER BY name")->fetchAll(PDO::FETCH_ASSOC);
 }
 ?>
 
@@ -198,10 +174,30 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
                 <div class="input-field">
                     <label for="role">Role:</label>
-                    <select id="role" name="role" required>
+                    <select id="role" name="role" required onchange="toggleFields()">
                         <option value="student" <?php echo (isset($_POST['role']) && $_POST['role'] === 'student') ? 'selected' : ''; ?>>Student</option>
                         <option value="teacher" <?php echo (isset($_POST['role']) && $_POST['role'] === 'teacher') ? 'selected' : ''; ?>>Teacher</option>
                         <option value="admin" <?php echo (isset($_POST['role']) && $_POST['role'] === 'admin') ? 'selected' : ''; ?>>Admin</option>
+                    </select>
+                </div>
+
+                <div class="input-field" id="dept-field">
+                    <label for="department">Department:</label>
+                    <select id="department" name="department">
+                        <option value="">Select Department</option>
+                        <?php foreach ($departments as $dept): ?>
+                            <option value="<?php echo $dept['id']; ?>" <?php echo (isset($_POST['department']) && $_POST['department'] == $dept['id']) ? 'selected' : ''; ?>><?php echo htmlspecialchars($dept['name']); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="input-field" id="section-field">
+                    <label for="section">Section:</label>
+                    <select id="section" name="section">
+                        <option value="">Select Section</option>
+                        <?php foreach ($sections as $sec): ?>
+                            <option value="<?php echo $sec['id']; ?>" <?php echo (isset($_POST['section']) && $_POST['section'] == $sec['id']) ? 'selected' : ''; ?>><?php echo htmlspecialchars($sec['name']); ?></option>
+                        <?php endforeach; ?>
                     </select>
                 </div>
 
