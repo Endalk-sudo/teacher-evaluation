@@ -150,11 +150,17 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     <div class="form-grid">
                         <div class="input-field">
                             <label for="password">Password</label>
-                            <input type="password" id="password" name="password" required>
+                            <div class="password-container">
+                                <input type="password" id="password" name="password" required>
+                                <button type="button" class="password-toggle" data-target="password" aria-label="Toggle password visibility">👁️</button>
+                            </div>
                         </div>
                         <div class="input-field">
                             <label for="confirm_password">Confirm Password</label>
-                            <input type="password" id="confirm_password" name="confirm_password" required>
+                            <div class="password-container">
+                                <input type="password" id="confirm_password" name="confirm_password" required>
+                                <button type="button" class="password-toggle" data-target="confirm_password" aria-label="Toggle password visibility">👁️</button>
+                            </div>
                         </div>
                     </div>
 

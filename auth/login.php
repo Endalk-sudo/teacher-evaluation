@@ -114,7 +114,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 </div>
                 <div class="input-field">
                     <label for="password">Password:</label>
-                    <input type="password" id="password" name="password" required>
+                    <div class="password-container">
+                        <input type="password" id="password" name="password" required>
+                        <button type="button" class="password-toggle" data-target="password" aria-label="Toggle password visibility">👁️</button>
+                    </div>
                     <div class="error"></div>
                 </div>
                 <button type="submit" class="login-btn">Login</button>
