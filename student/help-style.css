@@ -1,7 +1,7 @@
 /* Help Page Modern Styles */
 :root {
-    --primary-indigo: #6366f1;
-    --primary-indigo-dark: #4f46e5;
+    --primary-black: #000000;
+    --primary-black-hover: #333333;
     --accent-emerald: #10b981;
     --bg-gray: #f8fafc;
     --text-slate-900: #0f172a;
