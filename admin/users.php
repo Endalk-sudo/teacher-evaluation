@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if (!empty($user_id_pk)) {
                 // Update
-                $query = "UPDATE users SET full_name = :full_name, email = :email, department_id = :dept_id, section_id = :section_id, current_academic_year_id = :academic_year_id, status = :status WHERE id = :id";
+                $query = "UPDATE users SET full_name = :full_name, email = :email, department_id = :dept_id, section_id = :section_id, academic_year_id = :academic_year_id, status = :status WHERE id = :id";
                 $stmt = $db->prepare($query);
                 $stmt->bindParam(':full_name', $full_name);
                 $stmt->bindParam(':email', $email);
@@ -56,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $password_hash = password_hash('password123', PASSWORD_DEFAULT);
                 $username = $user_id_str; // Or maybe let them choose, but following requirement "student ID (username)"
 
-                $query = "INSERT INTO users (user_id, username, full_name, email, password_hash, role, department_id, section_id, current_academic_year_id, status) 
+                $query = "INSERT INTO users (user_id, username, full_name, email, password_hash, role, department_id, section_id, academic_year_id, status)
                           VALUES (:user_id_str, :username, :full_name, :email, :password_hash, :role, :dept_id, :section_id, :academic_year_id, :status)";
                 $stmt = $db->prepare($query);
                 $stmt->bindParam(':user_id_str', $user_id_str);
@@ -120,11 +120,11 @@ $academic_years = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Fetch Users (categorized)
 $students_stmt = $db->query("
-    SELECT u.*, d.name as dept_name, s.name as section_name, ay.year_name as academic_year_name 
-    FROM users u 
-    LEFT JOIN departments d ON u.department_id = d.id 
-    LEFT JOIN sections s ON u.section_id = s.id 
-    LEFT JOIN academic_years ay ON u.current_academic_year_id = ay.id
+    SELECT u.*, d.name as dept_name, s.name as section_name, ay.year_name as academic_year_name
+    FROM users u
+    LEFT JOIN departments d ON u.department_id = d.id
+    LEFT JOIN sections s ON u.section_id = s.id
+    LEFT JOIN academic_years ay ON u.academic_year_id = ay.id
     WHERE u.role = 'student'
 ");
 $students = $students_stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -232,7 +232,7 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
                                                 data-role="<?php echo $user['role']; ?>"
                                                 data-dept="<?php echo $user['department_id']; ?>"
                                                 data-section="<?php echo $user['section_id']; ?>"
-                                                data-academic-year="<?php echo $user['current_academic_year_id']; ?>"
+                                                data-academic-year="<?php echo $user['academic_year_id']; ?>"
                                                 data-status="<?php echo $user['status']; ?>">Edit</button>
                                             <form method="POST" style="display:inline;">
                                                 <input type="hidden" name="action" value="toggle_status">

@@ -222,7 +222,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $query = "
     SELECT ep.*, ay.year_name,
            (SELECT COUNT(*) FROM evaluations WHERE evaluation_period_id = ep.id) as eval_count,
-           (SELECT COUNT(*) FROM evaluations WHERE evaluation_period_id = ep.id AND status = 'submitted') as submitted_count
+           (SELECT COUNT(*) FROM evaluations WHERE evaluation_period_id = ep.id AND is_submitted = 1) as submitted_count
     FROM evaluation_periods ep
     JOIN academic_years ay ON ep.academic_year_id = ay.id
     ORDER BY ep.created_at DESC
@@ -235,13 +235,14 @@ $criteria = $db->query("SELECT * FROM evaluation_criteria WHERE status = 'active
 
 // Fetch Recent Assignments
 $recent_evals = $db->query("
-    SELECT e.id, u_s.full_name as student_name, u_t.full_name as teacher_name, c.name as course_name, 
-           s.name as section_name, e.status as eval_status, e.submitted_at, ep.name as period_name
+    SELECT e.id, u_s.full_name as student_name, u_t.full_name as teacher_name, c.name as course_name,
+           s.name as section_name, e.is_submitted as eval_status, e.submitted_at, ep.name as period_name
     FROM evaluations e
     JOIN users u_s ON e.student_id = u_s.id
     JOIN users u_t ON e.teacher_id = u_t.id
-    JOIN courses c ON e.course_id = c.id
-    JOIN sections s ON e.section_id = s.id
+    JOIN classes cl ON e.class_id = cl.id
+    JOIN courses c ON cl.course_id = c.id
+    JOIN sections s ON cl.section_id = s.id
     JOIN evaluation_periods ep ON e.evaluation_period_id = ep.id
     ORDER BY e.created_at DESC
     LIMIT 20
@@ -449,8 +450,8 @@ $academic_years = $db->query("SELECT id, year_name FROM academic_years ORDER BY 
                                     <td><?php echo htmlspecialchars($a['course_name']); ?></td>
                                     <td><?php echo htmlspecialchars($a['period_name']); ?></td>
                                     <td>
-                                        <span class="status-badge <?php echo $a['eval_status'] === 'submitted' ? 'completed' : 'pending'; ?>">
-                                            <?php echo $a['eval_status'] === 'submitted' ? 'Submitted' : 'Pending'; ?>
+                                        <span class="status-badge <?php echo $a['eval_status'] == 1 ? 'completed' : 'pending'; ?>">
+                                            <?php echo $a['eval_status'] == 1 ? 'Submitted' : 'Pending'; ?>
                                         </span>
                                     </td>
                                     <td><?php echo $a['submitted_at'] ? date('M d, Y H:i', strtotime($a['submitted_at'])) : '-'; ?></td>
