@@ -37,10 +37,10 @@ $classes_query = "
            d.name as department_name,
            (SELECT COUNT(*) FROM student_enrollments se WHERE se.class_id = cl.id) as student_count
     FROM classes cl
+    JOIN users u ON cl.teacher_id = u.id
     JOIN academic_years ay ON cl.academic_year_id = ay.id
     JOIN courses co ON cl.course_id = co.id
-    JOIN departments d ON cl.teacher_id = u.id AND u.department_id = d.id
-    JOIN users u ON cl.teacher_id = u.id
+    JOIN departments d ON u.department_id = d.id
     WHERE cl.teacher_id = :teacher_id AND cl.status = 'active'
     ORDER BY ay.start_date DESC
 ";
