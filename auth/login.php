@@ -108,7 +108,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             <?php endif; ?>
             <form id="login-form" method="POST" action="">
                 <div class="input-field">
-                    <label for="username">Username or Email:</label>
+                    <label for="username">Username:</label>
                     <input type="text" id="username" name="username" value="<?php echo isset($_POST['username']) ? htmlspecialchars($_POST['username']) : ''; ?>" required>
                     <div class="error"></div>
                 </div>

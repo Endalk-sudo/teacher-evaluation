@@ -102,7 +102,7 @@ CREATE TABLE IF NOT EXISTS courses (
     description TEXT,
     credits INT DEFAULT 3,
     department_id INT,
-    status ENUM('active', 'inactive') DEFAULT 'active',
+    status ENUM('active', 'inactive', 'pending') DEFAULT 'active',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (department_id) REFERENCES departments(id)
@@ -282,3 +282,6 @@ CREATE INDEX idx_classes_teacher ON classes(teacher_id);
 CREATE INDEX idx_evaluations_teacher_period ON evaluations(teacher_id, evaluation_period_id);
 CREATE INDEX idx_evaluation_answers_eval ON evaluation_answers(evaluation_id);
 CREATE INDEX idx_evaluation_periods_status ON evaluation_periods(status);
+
+
+ALTER TABLE users MODIFY COLUMN status ENUM('active', 'inactive', 'pending') DEFAULT 'active';

@@ -262,6 +262,7 @@ $recent_evals = $db->query("
             <?php if (!empty($recent_evals)): ?>
             <div class="recent-activity">
                 <h2>📋 Recent Evaluations</h2>
+                <p>Latest evaluation submissions from students</p>
                 <div class="table-container">
                     <table class="data-table">
                         <thead>
