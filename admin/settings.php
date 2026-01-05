@@ -203,67 +203,83 @@ $academic_years = $db->query("SELECT * FROM academic_years ORDER BY year_name DE
                         <h2>Academic Years</h2>
                     </div>
                     <div class="card-body">
-                        <table class="data-table" style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
-                            <thead>
-                                <tr style="border-bottom: 2px solid #eee;">
-                                    <th style="text-align:left; padding:10px; width:40%;">Year</th>
-                                    <th style="padding:10px; width:30%;">Semester</th>
-                                    <th style="padding:10px; width:15%;">Status</th>
-                                    <th style="text-align:right; padding:10px; width:15%;">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($academic_years as $ay): ?>
-                                    <tr style="border-bottom: 1px solid #eee;">
-                                        <td style="padding:10px;">
-                                            <strong><?php echo htmlspecialchars($ay['year_name']); ?></strong><br>
-                                            <span style="font-size:0.8rem; color:#666;"><?php echo $ay['start_date'] . ' - ' . $ay['end_date']; ?></span>
-                                        </td>
-                                        <td style="padding:10px;">
-                                            <?php if ($ay['status'] == 'active'): ?>
-                                                <form method="POST" style="display:flex; gap:5px; align-items:center;">
-                                                    <input type="hidden" name="year_id" value="<?php echo $ay['id']; ?>">
-                                                    <select name="semester" class="form-select" onchange="this.form.submit()" style="padding:5px; font-size:0.9rem;">
-                                                        <option value="Semester 1" <?php echo ($ay['current_semester'] ?? '') == 'Semester 1' ? 'selected' : ''; ?>>Semester 1</option>
-                                                        <option value="Semester 2" <?php echo ($ay['current_semester'] ?? '') == 'Semester 2' ? 'selected' : ''; ?>>Semester 2</option>
-                                                        <option value="Semester 3" <?php echo ($ay['current_semester'] ?? '') == 'Semester 3' ? 'selected' : ''; ?>>Semester 3</option>
-                                                    </select>
-                                                    <input type="hidden" name="update_semester" value="1">
-                                                </form>
-                                            <?php else: ?>
-                                                <span style="color:#999;"><?php echo htmlspecialchars($ay['current_semester'] ?? 'N/A'); ?></span>
-                                            <?php endif; ?>
-                                        </td>
-                                        <td style="padding:10px; text-align:center;">
-                                            <span class="status-badge <?php echo $ay['status']; ?>"
-                                                style="padding: 4px 10px; border-radius: 12px; font-size: 0.8rem;
-                                                  background: <?php echo $ay['status'] == 'active' ? '#d4edda' : '#f8d7da'; ?>;
-                                                  color: <?php echo $ay['status'] == 'active' ? '#155724' : '#721c24'; ?>;">
-                                                <?php echo ucfirst($ay['status']); ?>
-                                            </span>
-                                        </td>
-                                        <td style="padding:10px; text-align:right;">
-                                            <?php if ($ay['status'] !== 'active'): ?>
-                                                <form method="POST" style="display:inline;">
-                                                    <input type="hidden" name="year_id" value="<?php echo $ay['id']; ?>">
-                                                    <button type="submit" name="set_active_year" class="secondary-btn" style="padding: 5px 10px; font-size: 0.8rem;">Set Active</button>
-                                                </form>
-                                            <?php endif; ?>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-
-                        <h3 style="font-size: 1rem; margin-bottom: 10px; border-top: 1px solid #eee; padding-top: 15px;">Add New Year</h3>
-                        <form method="POST" class="add-academic-year-form" style="display: flex; flex-direction: column; gap: 10px;">
-                            <input type="text" name="year_name" placeholder="Year Name (e.g. 2024/25)" required style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
-                            <div style="display: flex; gap: 10px;">
-                                <input type="date" name="start_date" required style="flex:1; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
-                                <input type="date" name="end_date" required style="flex:1; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        <div class="academic-years-container">
+                            <div class="academic-years-list">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Year</th>
+                                            <th>Semester</th>
+                                            <th>Status</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($academic_years as $ay): ?>
+                                            <tr>
+                                                <td>
+                                                    <div class="year-info">
+                                                        <div class="year-name"><?php echo htmlspecialchars($ay['year_name']); ?></div>
+                                                        <div class="year-dates"><?php echo $ay['start_date'] . ' - ' . $ay['end_date']; ?></div>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <?php if ($ay['status'] == 'active'): ?>
+                                                        <form method="POST" class="semester-form">
+                                                            <input type="hidden" name="year_id" value="<?php echo $ay['id']; ?>">
+                                                            <select name="semester" class="form-select semester-select" onchange="this.form.submit()">
+                                                                <option value="Semester 1" <?php echo ($ay['current_semester'] ?? '') == 'Semester 1' ? 'selected' : ''; ?>>Semester 1</option>
+                                                                <option value="Semester 2" <?php echo ($ay['current_semester'] ?? '') == 'Semester 2' ? 'selected' : ''; ?>>Semester 2</option>
+                                                                <option value="Semester 3" <?php echo ($ay['current_semester'] ?? '') == 'Semester 3' ? 'selected' : ''; ?>>Semester 3</option>
+                                                            </select>
+                                                            <input type="hidden" name="update_semester" value="1">
+                                                        </form>
+                                                    <?php else: ?>
+                                                        <span class="semester-inactive"><?php echo htmlspecialchars($ay['current_semester'] ?? 'N/A'); ?></span>
+                                                    <?php endif; ?>
+                                                </td>
+                                                <td>
+                                                    <span class="status-badge <?php echo $ay['status']; ?>">
+                                                        <?php echo ucfirst($ay['status']); ?>
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <?php if ($ay['status'] !== 'active'): ?>
+                                                        <form method="POST" class="action-form">
+                                                            <input type="hidden" name="year_id" value="<?php echo $ay['id']; ?>">
+                                                            <button type="submit" name="set_active_year" class="btn btn-primary btn-sm">Set Active</button>
+                                                        </form>
+                                                    <?php else: ?>
+                                                        <span class="active-label">Active</span>
+                                                    <?php endif; ?>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
                             </div>
-                            <button type="submit" name="add_academic_year" class="secondary-btn" style="width:100%">Add Academic Year</button>
-                        </form>
+
+                            <div class="add-academic-year-section">
+                                <h3>Add New Academic Year</h3>
+                                <form method="POST" class="add-academic-year-form">
+                                    <div class="form-group">
+                                        <label for="year_name">Year Name</label>
+                                        <input type="text" id="year_name" name="year_name" placeholder="e.g., 2024/25, 2025-2026" required>
+                                    </div>
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label for="start_date">Start Date</label>
+                                            <input type="date" id="start_date" name="start_date" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="end_date">End Date</label>
+                                            <input type="date" id="end_date" name="end_date" required>
+                                        </div>
+                                    </div>
+                                    <button type="submit" name="add_academic_year" class="btn btn-primary">Add Academic Year</button>
+                                </form>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
