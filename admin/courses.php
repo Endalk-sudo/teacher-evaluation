@@ -21,130 +21,97 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $course_name = $_POST['name'];
             $course_code = $_POST['course_code'] ?? '';
             $dept_id = $_POST['department'] ?? null;
-            $teacher_id = $_POST['teacher_id'] ?? null;
-            $section_id = $_POST['section_id'] ?? null;
-            $acad_year_id = 1; // Default for now
-            $semester = 'Semester 1';
+            $credits = $_POST['credits'] ?? 3;
+            $description = $_POST['description'] ?? '';
+            $status = $_POST['status'] ?? 'active';
 
-            try {
-                $db->beginTransaction();
+            if (!empty($course_id_pk)) {
+                // Update course
+                $stmt = $db->prepare("UPDATE courses SET name = :name, course_code = :course_code, department_id = :dept_id, credits = :credits, description = :description, status = :status WHERE id = :id");
+                $stmt->bindParam(':name', $course_name);
+                $stmt->bindParam(':course_code', $course_code);
+                $stmt->bindParam(':dept_id', $dept_id);
+                $stmt->bindParam(':credits', $credits);
+                $stmt->bindParam(':description', $description);
+                $stmt->bindParam(':status', $status);
+                $stmt->bindParam(':id', $course_id_pk);
 
-                if (!empty($course_id_pk)) {
-                    // Update course
-                    $stmt = $db->prepare("UPDATE courses SET name = :name, department_id = :dept_id WHERE id = :id");
-                    $stmt->bindParam(':name', $course_name);
-                    $stmt->bindParam(':dept_id', $dept_id);
-                    $stmt->bindParam(':id', $course_id_pk);
-                    $stmt->execute();
-
-                    // Update/Add assignment (For simplicity, we handle one assignment per course-section in this UI)
-                    // Check if assignment exists
-                    $stmt = $db->prepare("SELECT id FROM teacher_assignments WHERE course_id = :course_id AND section_id = :section_id");
-                    $stmt->bindParam(':course_id', $course_id_pk);
-                    $stmt->bindParam(':section_id', $section_id);
-                    $stmt->execute();
-                    $assign_id = $stmt->fetchColumn();
-
-                    if ($assign_id) {
-                        $stmt = $db->prepare("UPDATE teacher_assignments SET teacher_id = :teacher_id WHERE id = :id");
-                        $stmt->bindParam(':teacher_id', $teacher_id);
-                        $stmt->bindParam(':id', $assign_id);
-                        $stmt->execute();
-                    } else {
-                        $stmt = $db->prepare("INSERT INTO teacher_assignments (teacher_id, course_id, section_id, academic_year_id, semester) VALUES (:teacher_id, :course_id, :section_id, :acad_year, :semester)");
-                        $stmt->bindParam(':teacher_id', $teacher_id);
-                        $stmt->bindParam(':course_id', $course_id_pk);
-                        $stmt->bindParam(':section_id', $section_id);
-                        $stmt->bindParam(':acad_year', $acad_year_id);
-                        $stmt->bindParam(':semester', $semester);
-                        $stmt->execute();
-                    }
+                if ($stmt->execute()) {
+                    $message = "Course updated successfully!";
                 } else {
-                    // Create course
-                    if (empty($course_code)) {
-                        $course_code = 'CRS-' . strtoupper(substr($course_name, 0, 3)) . rand(100, 999);
-                    }
-                    $stmt = $db->prepare("INSERT INTO courses (course_code, name, department_id, academic_year_id) VALUES (:code, :name, :dept_id, :acad_year)");
+                    $error = "Error updating course.";
+                }
+            } else {
+                // Create course
+                if (empty($course_code)) {
+                    $course_code = 'CRS-' . strtoupper(substr($course_name, 0, 3)) . rand(100, 999));
+                }
+                
+                // Check for duplicate code
+                $stmt = $db->prepare("SELECT COUNT(*) FROM courses WHERE course_code = :code");
+                $stmt->bindParam(':code', $course_code);
+                $stmt->execute();
+                if ($stmt->fetchColumn() > 0) {
+                    $error = "Course code already exists. Please use a different code.";
+                } else {
+                    $stmt = $db->prepare("INSERT INTO courses (course_code, name, department_id, credits, description, status) VALUES (:code, :name, :dept_id, :credits, :description, :status)");
                     $stmt->bindParam(':code', $course_code);
                     $stmt->bindParam(':name', $course_name);
                     $stmt->bindParam(':dept_id', $dept_id);
-                    $stmt->bindParam(':acad_year', $acad_year_id);
-                    $stmt->execute();
-                    $new_course_id = $db->lastInsertId();
+                    $stmt->bindParam(':credits', $credits);
+                    $stmt->bindParam(':description', $description);
+                    $stmt->bindParam(':status', $status);
 
-                    // Create assignment
-                    $stmt = $db->prepare("INSERT INTO teacher_assignments (teacher_id, course_id, section_id, academic_year_id, semester) VALUES (:teacher_id, :course_id, :section_id, :acad_year, :semester)");
-                    $stmt->bindParam(':teacher_id', $teacher_id);
-                    $stmt->bindParam(':course_id', $new_course_id);
-                    $stmt->bindParam(':section_id', $section_id);
-                    $stmt->bindParam(':acad_year', $acad_year_id);
-                    $stmt->bindParam(':semester', $semester);
-                    $stmt->execute();
+                    if ($stmt->execute()) {
+                        $message = "Course created successfully!";
+                    } else {
+                        $error = "Error creating course.";
+                    }
                 }
-
-                $db->commit();
-                $message = "Course and assignment saved successfully!";
-            } catch (Exception $e) {
-                $db->rollBack();
-                $error = "Error: " . $e->getMessage();
             }
-        } elseif ($action === 'delete_assignment') {
+        } elseif ($action === 'delete_course') {
             $id = $_POST['id'];
-            $stmt = $db->prepare("DELETE FROM teacher_assignments WHERE id = :id");
+            // Check dependencies
+            $stmt = $db->prepare("SELECT COUNT(*) FROM classes WHERE course_id = :id");
+            $stmt->bindParam(':id', $id);
+            $stmt->execute();
+            $class_count = $stmt->fetchColumn();
+
+            if ($class_count > 0) {
+                $error = "Cannot delete. This course has $class_count class(es) assigned.";
+            } else {
+                $stmt = $db->prepare("DELETE FROM courses WHERE id = :id");
+                $stmt->bindParam(':id', $id);
+                if ($stmt->execute()) {
+                    $message = "Course deleted successfully.";
+                }
+            }
+        } elseif ($action === 'toggle_status') {
+            $id = $_POST['id'];
+            $new_status = $_POST['current_status'] === 'active' ? 'inactive' : 'active';
+            $stmt = $db->prepare("UPDATE courses SET status = :status WHERE id = :id");
+            $stmt->bindParam(':status', $new_status);
             $stmt->bindParam(':id', $id);
             if ($stmt->execute()) {
-                $message = "Assignment deleted.";
-            }
-        } elseif ($action === 'sync_enrollments') {
-            $course_id = $_POST['course_id'];
-            $section_id = $_POST['section_id'];
-            $acad_year = 1; // Default
-            $semester = 'Semester 1'; // Default
-
-            // Insert students from section into enrollments
-            // Use INSERT IGNORE to avoid duplicates if already enrolled
-            $query = "
-                INSERT IGNORE INTO student_enrollments (student_id, course_id, section_id, academic_year_id, semester, status)
-                SELECT id, :course_id, :section_id, :acad_year, :semester, 'enrolled'
-                FROM users 
-                WHERE section_id = :section_id AND role = 'student' AND status = 'active'
-            ";
-
-            $stmt = $db->prepare($query);
-            $stmt->bindParam(':course_id', $course_id);
-            $stmt->bindParam(':section_id', $section_id);
-            $stmt->bindParam(':acad_year', $acad_year);
-            $stmt->bindParam(':semester', $semester);
-
-            if ($stmt->execute()) {
-                $count = $stmt->rowCount();
-                $message = "Successfully enrolled $count student(s) into this course.";
-            } else {
-                $error = "Error syncing enrollments.";
+                $message = "Course status updated to $new_status.";
             }
         }
     }
 }
 
-// Fetch Data for Tables
+// Fetch Courses with counts
 $query = "
-    SELECT ta.id as assign_id, c.id as course_id, c.name as course_name, c.course_code, 
-           s.name as section_name, s.id as section_id,
-           u.full_name as teacher_name, u.id as teacher_id,
-           c.status, d.name as dept_name, d.id as dept_id
-    FROM teacher_assignments ta
-    JOIN courses c ON ta.course_id = c.id
-    JOIN sections s ON ta.section_id = s.id
-    JOIN users u ON ta.teacher_id = u.id
+    SELECT c.*, d.name as dept_name,
+           (SELECT COUNT(*) FROM classes WHERE course_id = c.id) as class_count
+    FROM courses c
     LEFT JOIN departments d ON c.department_id = d.id
+    ORDER BY c.name
 ";
 $stmt = $db->query($query);
-$assignments = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$courses = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Fetch dropdown data
-$teachers = $db->query("SELECT id, full_name FROM users WHERE role = 'teacher' AND status = 'active'")->fetchAll(PDO::FETCH_ASSOC);
-$sections = $db->query("SELECT id, name FROM sections")->fetchAll(PDO::FETCH_ASSOC);
-$departments = $db->query("SELECT id, name FROM departments")->fetchAll(PDO::FETCH_ASSOC);
+$departments = $db->query("SELECT id, name FROM departments WHERE status = 'active' ORDER BY name")->fetchAll(PDO::FETCH_ASSOC);
 
 ?>
 <!DOCTYPE html>
@@ -168,7 +135,7 @@ $departments = $db->query("SELECT id, name FROM departments")->fetchAll(PDO::FET
         <main class="admin-users-main">
             <div class="page-header">
                 <h1>Course Management</h1>
-                <p>Manage the courses offered and assign teachers to them.</p>
+                <p>Manage the course catalog offered by the institution.</p>
             </div>
 
             <?php if ($message): ?>
@@ -185,9 +152,9 @@ $departments = $db->query("SELECT id, name FROM departments")->fetchAll(PDO::FET
             <!-- Actions Bar -->
             <div class="actions-bar">
                 <div class="search-box">
-                    <input type="text" id="course-search" placeholder="Search by course name or teacher...">
+                    <input type="text" id="course-search" placeholder="Search by course name or code...">
                 </div>
-                <button id="add-course-btn" class="primary-btn">+ Add New Course Assignment</button>
+                <button id="add-course-btn" class="primary-btn">+ Add New Course</button>
             </div>
 
             <!-- Courses Table -->
@@ -197,45 +164,48 @@ $departments = $db->query("SELECT id, name FROM departments")->fetchAll(PDO::FET
                         <tr>
                             <th>Code</th>
                             <th>Course Name</th>
-                            <th>Section</th>
-                            <th>Teacher</th>
+                            <th>Credits</th>
                             <th>Department</th>
+                            <th>Classes</th>
+                            <th>Status</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody id="course-table-body">
-                        <?php if (empty($assignments)): ?>
+                        <?php if (empty($courses)): ?>
                             <tr>
-                                <td colspan="6" style="text-align:center;">No courses assigned yet.</td>
+                                <td colspan="7" style="text-align:center;">No courses found. Add your first course!</td>
                             </tr>
                         <?php else: ?>
-                            <?php foreach ($assignments as $a): ?>
+                            <?php foreach ($courses as $course): ?>
                                 <tr>
-                                    <td><?php echo htmlspecialchars($a['course_code']); ?></td>
-                                    <td><?php echo htmlspecialchars($a['course_name']); ?></td>
-                                    <td><?php echo htmlspecialchars($a['section_name']); ?></td>
-                                    <td><?php echo htmlspecialchars($a['teacher_name']); ?></td>
-                                    <td><?php echo htmlspecialchars($a['dept_name'] ?? '-'); ?></td>
+                                    <td><strong><?php echo htmlspecialchars($course['course_code']); ?></strong></td>
+                                    <td><?php echo htmlspecialchars($course['name']); ?><br><small><?php echo htmlspecialchars($course['description'] ?? ''); ?></small></td>
+                                    <td><?php echo $course['credits']; ?></td>
+                                    <td><?php echo htmlspecialchars($course['dept_name'] ?? '-'); ?></td>
+                                    <td><span class="status-badge active"><?php echo $course['class_count']; ?></span></td>
+                                    <td><span class="status-badge <?php echo $course['status']; ?>"><?php echo ucfirst($course['status']); ?></span></td>
                                     <td>
                                         <button class="action-btn edit-btn"
-                                            data-assign-id="<?php echo $a['assign_id']; ?>"
-                                            data-course-id="<?php echo $a['course_id']; ?>"
-                                            data-name="<?php echo $a['course_name']; ?>"
-                                            data-code="<?php echo $a['course_code']; ?>"
-                                            data-section="<?php echo $a['section_id']; ?>"
-                                            data-teacher="<?php echo $a['teacher_id']; ?>"
-                                            data-dept="<?php echo $a['dept_id']; ?>">Edit</button>
-                                        <form method="POST" style="display:inline;" onsubmit="return confirm('Delete this assignment?')">
-                                            <input type="hidden" name="action" value="delete_assignment">
-                                            <input type="hidden" name="id" value="<?php echo $a['assign_id']; ?>">
-                                            <button type="submit" class="action-btn danger">Delete</button>
+                                            data-id="<?php echo $course['id']; ?>"
+                                            data-code="<?php echo htmlspecialchars($course['course_code']); ?>"
+                                            data-name="<?php echo htmlspecialchars($course['name']); ?>"
+                                            data-description="<?php echo htmlspecialchars($course['description'] ?? ''); ?>"
+                                            data-credits="<?php echo $course['credits']; ?>"
+                                            data-dept="<?php echo $course['department_id']; ?>"
+                                            data-status="<?php echo $course['status']; ?>">Edit</button>
+                                        <form method="POST" style="display:inline;" onsubmit="return confirm('Change status?')">
+                                            <input type="hidden" name="action" value="toggle_status">
+                                            <input type="hidden" name="id" value="<?php echo $course['id']; ?>">
+                                            <input type="hidden" name="current_status" value="<?php echo $course['status']; ?>">
+                                            <button type="submit" class="action-btn <?php echo $course['status'] == 'active' ? 'warning' : 'success'; ?>">
+                                                <?php echo $course['status'] == 'active' ? 'Disable' : 'Enable'; ?>
+                                            </button>
                                         </form>
-                                        <form method="POST" style="display:inline;" onsubmit="return confirm('Sync all students from this section? This will enroll them in the course.')">
-                                            <input type="hidden" name="action" value="sync_enrollments">
-                                            <input type="hidden" name="course_id" value="<?php echo $a['course_id']; ?>">
-                                            <input type="hidden" name="section_id" value="<?php echo $a['section_id']; ?>">
-                                            <button type="submit" class="action-btn" style="background-color: #17a2b8; color: white;" title="Enroll all students from section">Sync Students</button>
-                                        </form>
+                                        <button class="action-btn danger delete-btn"
+                                            data-id="<?php echo $course['id']; ?>"
+                                            data-name="<?php echo htmlspecialchars($course['course_code'] . ' - ' . $course['name']); ?>"
+                                            data-count="<?php echo $course['class_count']; ?>">Delete</button>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -250,53 +220,69 @@ $departments = $db->query("SELECT id, name FROM departments")->fetchAll(PDO::FET
     <div id="course-modal" class="modal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
         <div class="modal-content" style="background: white; padding: 20px; border-radius: 8px; width: 500px; max-width: 90%;">
             <span class="close-modal" style="float: right; cursor: pointer; font-size: 24px;">&times;</span>
-            <h2 id="modal-title">Add New Course Assignment</h2>
+            <h2 id="modal-title">Add New Course</h2>
             <form id="course-form" method="POST">
                 <input type="hidden" name="action" value="save_course">
                 <input type="hidden" name="id" id="form-course-id">
 
                 <div class="form-group">
+                    <label>Course Code</label>
+                    <input type="text" name="course_code" id="form-course-code" required placeholder="e.g., CS101">
+                </div>
+
+                <div class="form-group">
                     <label>Course Name</label>
-                    <input type="text" name="name" id="form-course-name" required placeholder="e.g. Mathematics 101">
+                    <input type="text" name="name" id="form-course-name" required placeholder="e.g., Introduction to Programming">
                 </div>
 
                 <div class="form-group">
-                    <label>Course Code (Optional)</label>
-                    <input type="text" name="course_code" id="form-course-code" placeholder="e.g. MATH-101">
+                    <label>Description</label>
+                    <textarea name="description" id="form-course-description" rows="3" placeholder="Brief description of the course"></textarea>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="form-group">
+                        <label>Credits</label>
+                        <input type="number" name="credits" id="form-credits" value="3" min="1" max="10">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Department</label>
+                        <select name="department" id="form-dept">
+                            <option value="">Select Department</option>
+                            <?php foreach ($departments as $dept): ?>
+                                <option value="<?php echo $dept['id']; ?>"><?php echo htmlspecialchars($dept['name']); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
                 </div>
 
                 <div class="form-group">
-                    <label>Department</label>
-                    <select name="department" id="form-dept" required>
-                        <option value="">Select Department</option>
-                        <?php foreach ($departments as $d): ?>
-                            <option value="<?php echo $d['id']; ?>"><?php echo htmlspecialchars($d['name']); ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label>Section/Class</label>
-                    <select name="section_id" id="form-section" required>
-                        <option value="">Select Section</option>
-                        <?php foreach ($sections as $s): ?>
-                            <option value="<?php echo $s['id']; ?>"><?php echo htmlspecialchars($s['name']); ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label>Assigned Teacher</label>
-                    <select name="teacher_id" id="form-teacher" required>
-                        <option value="">Select Teacher</option>
-                        <?php foreach ($teachers as $t): ?>
-                            <option value="<?php echo $t['id']; ?>"><?php echo htmlspecialchars($t['full_name']); ?></option>
-                        <?php endforeach; ?>
+                    <label>Status</label>
+                    <select name="status" id="form-status">
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
                     </select>
                 </div>
 
                 <div class="form-actions" style="margin-top: 20px;">
-                    <button type="submit" class="primary-btn" id="save-course-btn" style="width: 100%;">Save Course Assignment</button>
+                    <button type="submit" class="primary-btn" style="width: 100%;">Save Course</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="delete-modal" class="modal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
+        <div class="modal-content" style="background: white; padding: 20px; border-radius: 8px; width: 400px; max-width: 90%;">
+            <h2 style="color: #dc3545;">Confirm Delete</h2>
+            <p id="delete-message"></p>
+            <form id="delete-form" method="POST">
+                <input type="hidden" name="action" value="delete_course">
+                <input type="hidden" name="id" id="delete-course-id">
+                <div class="form-actions" style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button type="button" class="action-btn" onclick="document.getElementById('delete-modal').style.display='none'">Cancel</button>
+                    <button type="submit" class="action-btn danger" style="background: #dc3545; color: white;">Delete</button>
                 </div>
             </form>
         </div>
@@ -307,11 +293,12 @@ $departments = $db->query("SELECT id, name FROM departments")->fetchAll(PDO::FET
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const modal = document.getElementById('course-modal');
+            const deleteModal = document.getElementById('delete-modal');
             const addBtn = document.getElementById('add-course-btn');
             const closeBtn = document.querySelector('.close-modal');
 
             addBtn.addEventListener('click', () => {
-                document.getElementById('modal-title').textContent = 'Add New Course Assignment';
+                document.getElementById('modal-title').textContent = 'Add New Course';
                 document.getElementById('form-course-id').value = '';
                 document.getElementById('course-form').reset();
                 document.getElementById('form-course-code').readOnly = false;
@@ -321,22 +308,42 @@ $departments = $db->query("SELECT id, name FROM departments")->fetchAll(PDO::FET
             closeBtn.addEventListener('click', () => modal.style.display = 'none');
             window.addEventListener('click', (e) => {
                 if (e.target === modal) modal.style.display = 'none';
+                if (e.target === deleteModal) deleteModal.style.display = 'none';
             });
 
+            // Edit buttons
             document.querySelectorAll('.edit-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    document.getElementById('modal-title').textContent = 'Edit Course Assignment';
-                    document.getElementById('form-course-id').value = btn.dataset.courseId;
-                    document.getElementById('form-course-name').value = btn.dataset.name;
+                    document.getElementById('modal-title').textContent = 'Edit Course';
+                    document.getElementById('form-course-id').value = btn.dataset.id;
                     document.getElementById('form-course-code').value = btn.dataset.code;
                     document.getElementById('form-course-code').readOnly = true;
+                    document.getElementById('form-course-name').value = btn.dataset.name;
+                    document.getElementById('form-course-description').value = btn.dataset.description;
+                    document.getElementById('form-credits').value = btn.dataset.credits;
                     document.getElementById('form-dept').value = btn.dataset.dept || '';
-                    document.getElementById('form-section').value = btn.dataset.section;
-                    document.getElementById('form-teacher').value = btn.dataset.teacher;
+                    document.getElementById('form-status').value = btn.dataset.status;
                     modal.style.display = 'flex';
                 });
             });
 
+            // Delete buttons
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.getElementById('delete-course-id').value = btn.dataset.id;
+                    const count = parseInt(btn.dataset.count);
+                    if (count > 0) {
+                        document.getElementById('delete-message').innerHTML = 
+                            `<strong>${btn.dataset.name}</strong> has ${count} class(es). Delete anyway?`;
+                    } else {
+                        document.getElementById('delete-message').innerHTML = 
+                            `Are you sure you want to delete <strong>${btn.dataset.name}</strong>?`;
+                    }
+                    deleteModal.style.display = 'flex';
+                });
+            });
+
+            // Search filtering
             const searchInput = document.getElementById('course-search');
             searchInput.addEventListener('input', function() {
                 const query = this.value.toLowerCase();

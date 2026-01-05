@@ -18,46 +18,101 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($action === 'create_period') {
             $name = $_POST['name'];
-            $start = $_POST['start_date'];
-            $end = $_POST['end_date'];
-            $acad_year_id = 1; // Default
+            $academic_year_id = $_POST['academic_year'];
+            $semester = $_POST['semester'] ?? 'Semester 1';
+            $start_date = $_POST['start_date'];
+            $end_date = $_POST['end_date'];
+            $description = $_POST['description'] ?? '';
 
-            $stmt = $db->prepare("INSERT INTO evaluation_periods (name, academic_year_id, start_date, end_date, status) VALUES (:name, :acad, :start, :end, 'upcoming')");
+            $stmt = $db->prepare("
+                INSERT INTO evaluation_periods (name, academic_year_id, semester, start_date, end_date, description, status) 
+                VALUES (:name, :acad, :semester, :start, :end, :description, 'upcoming')
+            ");
             $stmt->bindParam(':name', $name);
-            $stmt->bindParam(':acad', $acad_year_id);
-            $stmt->bindParam(':start', $start);
-            $stmt->bindParam(':end', $end);
+            $stmt->bindParam(':acad', $academic_year_id);
+            $stmt->bindParam(':semester', $semester);
+            $stmt->bindParam(':start', $start_date);
+            $stmt->bindParam(':end', $end_date);
+            $stmt->bindParam(':description', $description);
 
             if ($stmt->execute()) {
                 $message = "Evaluation period created successfully!";
+            } else {
+                $error = "Error creating evaluation period.";
             }
-        } elseif ($action === 'add_criteria') {
-            $title = $_POST['title'];
-            $category = $_POST['category'] ?? 'Teaching Quality';
+        } elseif ($action === 'update_period') {
+            $period_id = $_POST['id'];
+            $name = $_POST['name'];
+            $start_date = $_POST['start_date'];
+            $end_date = $_POST['end_date'];
+            $description = $_POST['description'] ?? '';
 
-            $stmt = $db->prepare("INSERT INTO evaluation_criteria (title, category) VALUES (:title, :cat)");
-            $stmt->bindParam(':title', $title);
-            $stmt->bindParam(':cat', $category);
+            $stmt = $db->prepare("
+                UPDATE evaluation_periods SET name = :name, start_date = :start, end_date = :end, description = :description 
+                WHERE id = :id
+            ");
+            $stmt->bindParam(':name', $name);
+            $stmt->bindParam(':start', $start_date);
+            $stmt->bindParam(':end', $end_date);
+            $stmt->bindParam(':description', $description);
+            $stmt->bindParam(':id', $period_id);
+
             if ($stmt->execute()) {
-                $message = "Criteria added successfully!";
+                $message = "Evaluation period updated!";
+            } else {
+                $error = "Error updating period.";
             }
-        } elseif ($action === 'auto_generate') {
-            // Logic: Create 'evaluations' records for all students matching teacher assignments
-            // Query to find all student-course-teacher-section matches for current active period
-            $period_id = $_POST['period_id'];
+        } elseif ($action === 'set_status') {
+            $period_id = $_POST['id'];
+            $new_status = $_POST['status'];
+            
+            // If opening a period, close all others
+            if ($new_status === 'open') {
+                $db->prepare("UPDATE evaluation_periods SET status = 'closed' WHERE status = 'open'")->execute();
+            }
+            
+            $stmt = $db->prepare("UPDATE evaluation_periods SET status = :status WHERE id = :id");
+            $stmt->bindParam(':status', $new_status);
+            $stmt->bindParam(':id', $period_id);
+            
+            if ($stmt->execute()) {
+                $status_text = ($new_status === 'open') ? 'OPEN (Students can now submit evaluations)' : 'CLOSED (Results now available to teachers)';
+                $message = "Period is now $status_text.";
+            }
+        } elseif ($action === 'delete_period') {
+            $period_id = $_POST['id'];
+            // Check for existing evaluations
+            $stmt = $db->prepare("SELECT COUNT(*) FROM evaluations WHERE evaluation_period_id = :id");
+            $stmt->bindParam(':id', $period_id);
+            $stmt->execute();
+            $eval_count = $stmt->fetchColumn();
 
+            if ($eval_count > 0) {
+                $error = "Cannot delete. This period has $eval_count evaluation(s).";
+            } else {
+                $stmt = $db->prepare("DELETE FROM evaluation_periods WHERE id = :id");
+                $stmt->bindParam(':id', $period_id);
+                if ($stmt->execute()) {
+                    $message = "Evaluation period deleted.";
+                }
+            }
+        } elseif ($action === 'generate_assignments') {
+            $period_id = $_POST['id'];
+            
+            // Generate evaluation assignments for all active classes
             $query = "
-                INSERT IGNORE INTO evaluations (student_id, teacher_id, course_id, section_id, academic_year_id, evaluation_period_id, semester)
-                SELECT se.student_id, ta.teacher_id, se.course_id, se.section_id, se.academic_year_id, :period_id, se.semester
+                INSERT IGNORE INTO evaluations (student_id, class_id, teacher_id, course_id, academic_year_id, semester, evaluation_period_id)
+                SELECT se.student_id, se.class_id, c.teacher_id, se.course_id, se.academic_year_id, se.semester, :period_id
                 FROM student_enrollments se
-                JOIN teacher_assignments ta ON se.course_id = ta.course_id AND se.section_id = ta.section_id
-                WHERE se.status = 'enrolled'
+                JOIN classes c ON se.class_id = c.id
+                WHERE se.status = 'enrolled' AND c.status = 'active'
             ";
             $stmt = $db->prepare($query);
             $stmt->bindParam(':period_id', $period_id);
+            
             if ($stmt->execute()) {
                 $count = $stmt->rowCount();
-                $message = "Generated $count new evaluation assignments.";
+                $message = "Generated $count evaluation assignment(s).";
             } else {
                 $error = "Error generating assignments.";
             }
@@ -66,20 +121,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Fetch Periods
-$periods = $db->query("SELECT * FROM evaluation_periods ORDER BY created_at DESC")->fetchAll(PDO::FETCH_ASSOC);
+$query = "
+    SELECT ep.*, ay.year_name,
+           (SELECT COUNT(*) FROM evaluations WHERE evaluation_period_id = ep.id) as eval_count,
+           (SELECT COUNT(*) FROM evaluations WHERE evaluation_period_id = ep.id AND is_submitted = 1) as submitted_count
+    FROM evaluation_periods ep
+    JOIN academic_years ay ON ep.academic_year_id = ay.id
+    ORDER BY ep.created_at DESC
+";
+$stmt = $db->query($query);
+$periods = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Fetch Criteria
 $criteria = $db->query("SELECT * FROM evaluation_criteria WHERE status = 'active' ORDER BY order_number")->fetchAll(PDO::FETCH_ASSOC);
 
-// Fetch Assignments (Recent 50 for overview)
-$assignments = $db->query("
-    SELECT e.*, u_s.full_name as student_name, u_t.full_name as teacher_name, c.name as course_name
+// Fetch Recent Assignments
+$recent_evals = $db->query("
+    SELECT e.id, u_s.full_name as student_name, u_t.full_name as teacher_name, c.name as course_name, 
+           cl.name as class_name, e.is_submitted, e.submitted_at, ep.name as period_name
     FROM evaluations e
     JOIN users u_s ON e.student_id = u_s.id
     JOIN users u_t ON e.teacher_id = u_t.id
     JOIN courses c ON e.course_id = c.id
-    ORDER BY e.created_at DESC LIMIT 50
+    JOIN classes cl ON e.class_id = cl.id
+    JOIN evaluation_periods ep ON e.evaluation_period_id = ep.id
+    ORDER BY e.created_at DESC
+    LIMIT 20
 ")->fetchAll(PDO::FETCH_ASSOC);
+
+// Fetch Academic Years
+$academic_years = $db->query("SELECT id, year_name FROM academic_years ORDER BY start_date DESC")->fetchAll(PDO::FETCH_ASSOC);
 
 ?>
 <!DOCTYPE html>
@@ -90,7 +161,7 @@ $assignments = $db->query("
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="../style.css?v=3">
     <link rel="stylesheet" href="evaluations.css">
-    <title>Admin - Evaluations</title>
+    <title>Admin - Evaluations Management</title>
 </head>
 
 <body>
@@ -103,6 +174,7 @@ $assignments = $db->query("
         <main class="admin-evaluations-main">
             <div class="page-header">
                 <h1>Manage Evaluations</h1>
+                <p>Create evaluation periods and track student submissions.</p>
             </div>
 
             <?php if ($message): ?>
@@ -110,12 +182,17 @@ $assignments = $db->query("
                     <?php echo $message; ?>
                 </div>
             <?php endif; ?>
+            <?php if ($error): ?>
+                <div class="alert alert-danger" style="background: #f8d7da; color: #721c24; padding: 10px; margin-bottom: 20px; border-radius: 4px;">
+                    <?php echo $error; ?>
+                </div>
+            <?php endif; ?>
 
             <!-- Tabs Navigation -->
             <div class="tabs-nav">
                 <button class="tab-btn active" data-tab="periods">Evaluation Periods</button>
-                <button class="tab-btn" data-tab="criteria">Criteria & Questions</button>
-                <button class="tab-btn" data-tab="assignments">Assignments</button>
+                <button class="tab-btn" data-tab="criteria">Criteria</button>
+                <button class="tab-btn" data-tab="assignments">Submissions</button>
             </div>
 
             <!-- Tab Content: Evaluation Periods -->
@@ -124,13 +201,17 @@ $assignments = $db->query("
                     <h2>Evaluation Periods</h2>
                     <button id="create-period-btn" class="primary-btn">+ Create New Period</button>
                 </div>
+                
                 <div class="table-container">
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th>Name</th>
+                                <th>Period Name</th>
+                                <th>Academic Year</th>
+                                <th>Semester</th>
                                 <th>Start Date</th>
                                 <th>End Date</th>
+                                <th>Progress</th>
                                 <th>Status</th>
                                 <th>Actions</th>
                             </tr>
@@ -138,21 +219,65 @@ $assignments = $db->query("
                         <tbody>
                             <?php foreach ($periods as $p): ?>
                                 <tr>
-                                    <td><?php echo htmlspecialchars($p['name']); ?></td>
-                                    <td><?php echo $p['start_date']; ?></td>
-                                    <td><?php echo $p['end_date']; ?></td>
-                                    <td><span class="status-badge <?php echo $p['status']; ?>"><?php echo ucfirst($p['status']); ?></span></td>
+                                    <td><strong><?php echo htmlspecialchars($p['name']); ?></strong></td>
+                                    <td><?php echo htmlspecialchars($p['year_name']); ?></td>
+                                    <td><?php echo htmlspecialchars($p['semester']); ?></td>
+                                    <td><?php echo date('M d, Y', strtotime($p['start_date'])); ?></td>
+                                    <td><?php echo date('M d, Y', strtotime($p['end_date'])); ?></td>
                                     <td>
-                                        <?php if ($p['status'] === 'active'): ?>
+                                        <?php echo $p['submitted_count']; ?>/<?php echo $p['eval_count']; ?> submitted
+                                    </td>
+                                    <td>
+                                        <span class="status-badge <?php echo $p['status']; ?>">
+                                            <?php echo ucfirst($p['status']); ?>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <?php if ($p['status'] === 'upcoming'): ?>
                                             <form method="POST" style="display:inline;">
-                                                <input type="hidden" name="action" value="auto_generate">
-                                                <input type="hidden" name="period_id" value="<?php echo $p['id']; ?>">
-                                                <button type="submit" class="action-btn">Sync Assignments</button>
+                                                <input type="hidden" name="action" value="set_status">
+                                                <input type="hidden" name="id" value="<?php echo $p['id']; ?>">
+                                                <input type="hidden" name="status" value="open">
+                                                <button type="submit" class="action-btn success" style="background: #28a745; color: white;">Open</button>
+                                            </form>
+                                        <?php elseif ($p['status'] === 'open'): ?>
+                                            <form method="POST" style="display:inline;">
+                                                <input type="hidden" name="action" value="set_status">
+                                                <input type="hidden" name="id" value="<?php echo $p['id']; ?>">
+                                                <input type="hidden" name="status" value="closed">
+                                                <button type="submit" class="action-btn warning">Close</button>
+                                            </form>
+                                            <form method="POST" style="display:inline;" onsubmit="return confirm('Generate assignments for all active classes?')">
+                                                <input type="hidden" name="action" value="generate_assignments">
+                                                <input type="hidden" name="id" value="<?php echo $p['id']; ?>">
+                                                <button type="submit" class="action-btn" style="background: #17a2b8; color: white;">Sync</button>
+                                            </form>
+                                        <?php else: ?>
+                                            <form method="POST" style="display:inline;">
+                                                <input type="hidden" name="action" value="set_status">
+                                                <input type="hidden" name="id" value="<?php echo $p['id']; ?>">
+                                                <input type="hidden" name="status" value="open">
+                                                <button type="submit" class="action-btn success">Reopen</button>
                                             </form>
                                         <?php endif; ?>
+                                        <button class="action-btn edit-period-btn"
+                                            data-id="<?php echo $p['id']; ?>"
+                                            data-name="<?php echo htmlspecialchars($p['name']); ?>"
+                                            data-start="<?php echo $p['start_date']; ?>"
+                                            data-end="<?php echo $p['end_date']; ?>"
+                                            data-description="<?php echo htmlspecialchars($p['description'] ?? ''); ?>">Edit</button>
+                                        <button class="action-btn danger delete-period-btn"
+                                            data-id="<?php echo $p['id']; ?>"
+                                            data-name="<?php echo htmlspecialchars($p['name']); ?>"
+                                            data-count="<?php echo $p['eval_count']; ?>">Delete</button>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
+                            <?php if (empty($periods)): ?>
+                                <tr>
+                                    <td colspan="8" style="text-align:center;">No evaluation periods created yet.</td>
+                                </tr>
+                            <?php endif; ?>
                         </tbody>
                     </table>
                 </div>
@@ -163,48 +288,34 @@ $assignments = $db->query("
                 <div class="section-header" style="display: flex; justify-content: space-between; align-items: center;">
                     <div>
                         <h2>Evaluation Criteria</h2>
-                        <p>Manage the questions students will answer during evaluation.</p>
+                        <p>These 10 criteria form the standard evaluation form used by students.</p>
                     </div>
                     <a href="preview-evaluation.php" target="_blank" class="secondary-btn" style="text-decoration:none;">Preview Form</a>
                 </div>
 
-                <div class="evaluation-criteria-list" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; margin-top: 20px;">
+                <div class="evaluation-criteria-list" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 20px; margin-top: 20px;">
                     <?php foreach ($criteria as $c): ?>
                         <div class="evaluation-criteria-card" style="background: white; padding: 20px; border-radius: 8px; border: 1px solid #ddd;">
-                            <span style="font-size: 12px; color: #666; text-transform: uppercase;"><?php echo htmlspecialchars($c['category']); ?></span>
-                            <h3 style="margin: 10px 0;"><?php echo htmlspecialchars($c['title']); ?></h3>
-                            <p style="font-size: 14px; color: #444;"><?php echo htmlspecialchars($c['description'] ?? ''); ?></p>
+                            <div style="display: flex; justify-content: space-between; align-items: start;">
+                                <div>
+                                    <span style="font-size: 12px; color: #666; text-transform: uppercase;">Criteria #<?php echo $c['order_number']; ?></span>
+                                    <h3 style="margin: 8px 0; color: #333;"><?php echo htmlspecialchars($c['title']); ?></h3>
+                                </div>
+                                <div style="color: #ffc107;">
+                                    <?php for ($i = 0; $i < 5; $i++): ?>★<?php endfor; ?>
+                                </div>
+                            </div>
+                            <p style="font-size: 14px; color: #555; margin-top: 10px; line-height: 1.5;"><?php echo htmlspecialchars($c['description']); ?></p>
                         </div>
                     <?php endforeach; ?>
-                </div>
-
-                <div class="add-criteria" style="margin-top: 40px; background: #eee; padding: 20px; border-radius: 8px;">
-                    <h3>Add New Criteria Question</h3>
-                    <form method="POST">
-                        <input type="hidden" name="action" value="add_criteria">
-                        <div class="form-group">
-                            <label>Question/Criteria Title</label>
-                            <input type="text" name="title" required placeholder="e.g. Rate the teacher's clarity...">
-                        </div>
-                        <div class="form-group">
-                            <label>Category</label>
-                            <select name="category">
-                                <option value="Teaching Quality">Teaching Quality</option>
-                                <option value="Communication">Communication</option>
-                                <option value="Fairness">Fairness</option>
-                                <option value="Punctuality">Punctuality</option>
-                            </select>
-                        </div>
-                        <button type="submit" class="primary-btn">Add Criteria</button>
-                    </form>
                 </div>
             </div>
 
             <!-- Tab Content: Assignments -->
             <div id="assignments" class="tab-content">
                 <div class="section-header">
-                    <h2>Evaluation Assignments (Latest 50)</h2>
-                    <p>Track student evaluation progress.</p>
+                    <h2>Recent Submissions</h2>
+                    <p>Track student evaluation progress in real-time.</p>
                 </div>
                 <div class="table-container">
                     <table class="data-table">
@@ -212,21 +323,32 @@ $assignments = $db->query("
                             <tr>
                                 <th>Student</th>
                                 <th>Teacher</th>
-                                <th>Course</th>
+                                <th>Class</th>
+                                <th>Period</th>
                                 <th>Status</th>
-                                <th>Submitted At</th>
+                                <th>Submitted</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <?php foreach ($assignments as $a): ?>
+                            <?php foreach ($recent_evals as $a): ?>
                                 <tr>
                                     <td><?php echo htmlspecialchars($a['student_name']); ?></td>
                                     <td><?php echo htmlspecialchars($a['teacher_name']); ?></td>
-                                    <td><?php echo htmlspecialchars($a['course_name']); ?></td>
-                                    <td><span class="status-badge <?php echo $a['status']; ?>"><?php echo ucfirst($a['status']); ?></span></td>
-                                    <td><?php echo $a['submitted_at'] ?? 'N/A'; ?></td>
+                                    <td><?php echo htmlspecialchars($a['class_name']); ?></td>
+                                    <td><?php echo htmlspecialchars($a['period_name']); ?></td>
+                                    <td>
+                                        <span class="status-badge <?php echo $a['is_submitted'] ? 'completed' : 'pending'; ?>">
+                                            <?php echo $a['is_submitted'] ? 'Submitted' : 'Pending'; ?>
+                                        </span>
+                                    </td>
+                                    <td><?php echo $a['submitted_at'] ? date('M d, Y H:i', strtotime($a['submitted_at'])) : '-'; ?></td>
                                 </tr>
                             <?php endforeach; ?>
+                            <?php if (empty($recent_evals)): ?>
+                                <tr>
+                                    <td colspan="6" style="text-align:center;">No evaluation records yet.</td>
+                                </tr>
+                            <?php endif; ?>
                         </tbody>
                     </table>
                 </div>
@@ -239,23 +361,94 @@ $assignments = $db->query("
     <div id="create-period-modal" class="modal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
         <div class="modal-content" style="background: white; padding: 20px; border-radius: 8px; width: 500px; max-width: 90%;">
             <span class="close-modal" style="float: right; cursor: pointer; font-size: 24px;">&times;</span>
-            <h2>Create New Evaluation Period</h2>
+            <h2>Create Evaluation Period</h2>
             <form method="POST">
                 <input type="hidden" name="action" value="create_period">
                 <div class="form-group">
-                    <label>Name (e.g. 2025 Semester 1)</label>
-                    <input type="text" name="name" required placeholder="e.g., Spring Semester 2025">
+                    <label>Period Name</label>
+                    <input type="text" name="name" required placeholder="e.g., Fall 2023 Mid-Semester">
                 </div>
                 <div class="form-group">
-                    <label>Start Date</label>
-                    <input type="date" name="start_date" required>
+                    <label>Academic Year</label>
+                    <select name="academic_year" required>
+                        <?php foreach ($academic_years as $year): ?>
+                            <option value="<?php echo $year['id']; ?>"><?php echo htmlspecialchars($year['year_name']); ?></option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
                 <div class="form-group">
-                    <label>End Date</label>
-                    <input type="date" name="end_date" required>
+                    <label>Semester</label>
+                    <select name="semester">
+                        <option value="Semester 1">Semester 1</option>
+                        <option value="Semester 2">Semester 2</option>
+                        <option value="Semester 3">Semester 3</option>
+                    </select>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="form-group">
+                        <label>Start Date & Time</label>
+                        <input type="datetime-local" name="start_date" required>
+                    </div>
+                    <div class="form-group">
+                        <label>End Date & Time</label>
+                        <input type="datetime-local" name="end_date" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Description (Optional)</label>
+                    <textarea name="description" rows="2" placeholder="Additional notes about this evaluation period"></textarea>
                 </div>
                 <div class="form-actions" style="margin-top: 20px;">
                     <button type="submit" class="primary-btn" style="width: 100%;">Create Period</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Period Modal -->
+    <div id="edit-period-modal" class="modal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
+        <div class="modal-content" style="background: white; padding: 20px; border-radius: 8px; width: 500px; max-width: 90%;">
+            <span class="close-edit-modal" style="float: right; cursor: pointer; font-size: 24px;">&times;</span>
+            <h2>Edit Evaluation Period</h2>
+            <form id="edit-period-form" method="POST">
+                <input type="hidden" name="action" value="update_period">
+                <input type="hidden" name="id" id="edit-period-id">
+                <div class="form-group">
+                    <label>Period Name</label>
+                    <input type="text" name="name" id="edit-period-name" required>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="form-group">
+                        <label>Start Date & Time</label>
+                        <input type="datetime-local" name="start_date" id="edit-period-start" required>
+                    </div>
+                    <div class="form-group">
+                        <label>End Date & Time</label>
+                        <input type="datetime-local" name="end_date" id="edit-period-end" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Description (Optional)</label>
+                    <textarea name="description" id="edit-period-desc" rows="2"></textarea>
+                </div>
+                <div class="form-actions" style="margin-top: 20px;">
+                    <button type="submit" class="primary-btn" style="width: 100%;">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Period Modal -->
+    <div id="delete-period-modal" class="modal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
+        <div class="modal-content" style="background: white; padding: 20px; border-radius: 8px; width: 400px; max-width: 90%;">
+            <h2 style="color: #dc3545;">Confirm Delete</h2>
+            <p id="delete-period-message"></p>
+            <form id="delete-period-form" method="POST">
+                <input type="hidden" name="action" value="delete_period">
+                <input type="hidden" name="id" id="delete-period-id">
+                <div class="form-actions" style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button type="button" class="action-btn" onclick="document.getElementById('delete-period-modal').style.display='none'">Cancel</button>
+                    <button type="submit" class="action-btn danger" style="background: #dc3545; color: white;">Delete</button>
                 </div>
             </form>
         </div>
@@ -277,17 +470,57 @@ $assignments = $db->query("
                 });
             });
 
-            // Modal
-            const modal = document.getElementById('create-period-modal');
-            const addBtn = document.getElementById('create-period-btn');
-            const closeBtn = document.querySelector('.close-modal');
+            // Create Period Modal
+            const createModal = document.getElementById('create-period-modal');
+            const createBtn = document.getElementById('create-period-btn');
+            const closeCreateBtn = document.querySelector('.close-modal');
 
-            if (addBtn) {
-                addBtn.addEventListener('click', () => modal.style.display = 'flex');
+            if (createBtn) {
+                createBtn.addEventListener('click', () => createModal.style.display = 'flex');
             }
-            closeBtn.addEventListener('click', () => modal.style.display = 'none');
+            if (closeCreateBtn) {
+                closeCreateBtn.addEventListener('click', () => createModal.style.display = 'none');
+            }
+
+            // Edit Period Modal
+            const editModal = document.getElementById('edit-period-modal');
+            const closeEditBtn = document.querySelector('.close-edit-modal');
+
+            document.querySelectorAll('.edit-period-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.getElementById('edit-period-id').value = btn.dataset.id;
+                    document.getElementById('edit-period-name').value = btn.dataset.name;
+                    document.getElementById('edit-period-start').value = btn.dataset.start;
+                    document.getElementById('edit-period-end').value = btn.dataset.end;
+                    document.getElementById('edit-period-desc').value = btn.dataset.description;
+                    editModal.style.display = 'flex';
+                });
+            });
+
+            closeEditBtn.addEventListener('click', () => editModal.style.display = 'none');
+
+            // Delete Period Modal
+            const deleteModal = document.getElementById('delete-period-modal');
+
+            document.querySelectorAll('.delete-period-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.getElementById('delete-period-id').value = btn.dataset.id;
+                    const count = parseInt(btn.dataset.count);
+                    if (count > 0) {
+                        document.getElementById('delete-period-message').innerHTML = 
+                            `<strong>${btn.dataset.name}</strong> has ${count} evaluation(s). Delete anyway?`;
+                    } else {
+                        document.getElementById('delete-period-message').innerHTML = 
+                            `Are you sure you want to delete <strong>${btn.dataset.name}</strong>?`;
+                    }
+                    deleteModal.style.display = 'flex';
+                });
+            });
+
             window.addEventListener('click', (e) => {
-                if (e.target === modal) modal.style.display = 'none';
+                if (e.target === createModal) createModal.style.display = 'none';
+                if (e.target === editModal) editModal.style.display = 'none';
+                if (e.target === deleteModal) deleteModal.style.display = 'none';
             });
         });
     </script>
