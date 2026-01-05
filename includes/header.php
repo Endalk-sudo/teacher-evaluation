@@ -19,13 +19,17 @@ $profile_pic = $_SESSION['profile_pic'] ?? $base_path . 'img/profile.png';
             <span><?php echo htmlspecialchars($display_name); ?>
                 <ul class="profile-items">
                     <?php if (isset($_SESSION['user_id'])): ?>
-                        <li class="profile-item"><a class="profile-link" href="<?php echo $base_path; ?>auth/logout.php">Log Out</a></li>
-                        <li class="profile-item"><a class="profile-link" href="<?php echo $base_path . $_SESSION['user_role']; ?>/profile.php">My Profile</a></li>
-                        <li class="profile-item"><a class="profile-link" href="<?php echo $base_path . $_SESSION['user_role']; ?>/settings.php">System Settings</a></li>
-                        <li class="profile-item"><a class="profile-link" href="#">Help</a></li>
+                        <?php
+                        $role = $_SESSION['user_role'] ?? 'student';
+                        $dashboard = ($role === 'admin') ? 'admin/dashboard.php' : (($role === 'teacher') ? 'teacher/dashboard.php' : 'student/student.php');
+                        $help_url = ($role === 'student') ? $base_path . 'student/help.php' : '#';
+                        ?>
+                        <li class="profile-item"><a class="profile-link" href="<?php echo $base_path . $dashboard; ?>">Dashboard</a></li>
+                        <li class="profile-item"><a class="profile-link" href="<?php echo $base_path . $role; ?>/settings.php">Account Settings</a></li>
+                        <li class="profile-item"><a class="profile-link" href="<?php echo $help_url; ?>">Help Center</a></li>
+                        <li class="profile-item"><a class="profile-link" href="<?php echo $base_path; ?>auth/logout.php" style="color: #ef4444;">Log Out</a></li>
                     <?php else: ?>
                         <li class="profile-item"><a class="profile-link" href="<?php echo $base_path; ?>auth/login.php">Log-In</a></li>
-                        <li class="profile-item"><a class="profile-link" href="<?php echo $base_path; ?>auth/register.php">Register</a></li>
                     <?php endif; ?>
                 </ul>
             </span>

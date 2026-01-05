@@ -1,42 +1,81 @@
+/**
+ * My Teachers Page Functionality
+ * Handling search, filtering and UI states
+ */
 document.addEventListener('DOMContentLoaded', function() {
     const searchInput = document.getElementById('teacher-search');
+    const filterBtns = document.querySelectorAll('.filter-btn');
     const teacherCards = document.querySelectorAll('.teacher-card');
+    const pendingTotalBadge = document.querySelector('.pending-total');
 
-    if (searchInput) {
-        searchInput.addEventListener('input', function() {
-            const query = this.value.toLowerCase().trim();
+    // Update pending count badge
+    function updatePendingCount() {
+        const pendingCount = Array.from(teacherCards).filter(card => {
+            const courses = card.querySelectorAll('.course-row');
+            const doneCourses = card.querySelectorAll('.course-row.done');
+            return doneCourses.length < courses.length;
+        }).length;
+        
+        if (pendingTotalBadge) {
+            pendingTotalBadge.textContent = pendingCount;
+            if (pendingCount === 0) {
+                pendingTotalBadge.style.background = 'rgba(16, 185, 129, 0.2)';
+                pendingTotalBadge.style.color = '#10b981';
+            }
+        }
+    }
+
+    // Filter Logic
+    filterBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const filter = this.dataset.filter;
             
+            // UI Update
+            filterBtns.forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+
+            // Card Filter
             teacherCards.forEach(card => {
-                const name = card.querySelector('h3').textContent.toLowerCase();
-                const department = card.querySelector('.teacher-details').textContent.toLowerCase();
-                const courses = card.querySelector('.course-eval-list').textContent.toLowerCase();
+                const status = card.dataset.status; // 'pending' or 'completed'
                 
-                if (name.includes(query) || department.includes(query) || courses.includes(query)) {
-                    card.style.display = '';
-                    card.style.animation = 'fadeIn 0.3s ease-out';
+                let showByFilter = false;
+                if (filter === 'all') showByFilter = true;
+                else if (filter === status) showByFilter = true;
+
+                if (showByFilter) {
+                    card.style.display = 'flex';
                 } else {
                     card.style.display = 'none';
                 }
             });
+        });
+    });
 
-            // Check if any cards are visible
-            const noResults = document.querySelector('.no-results-message');
-            const visibleCards = Array.from(teacherCards).filter(c => c.style.display !== 'none');
+    // Search Logic
+    searchInput.addEventListener('input', function() {
+        const term = this.value.toLowerCase().trim();
+        const activeFilter = document.querySelector('.filter-btn.active').dataset.filter;
+
+        teacherCards.forEach(card => {
+            const teacherName = card.querySelector('h3').textContent.toLowerCase();
+            const courseNames = Array.from(card.querySelectorAll('.c-name')).map(el => el.textContent.toLowerCase());
+            const courseCodes = Array.from(card.querySelectorAll('.c-code')).map(el => el.textContent.toLowerCase());
+            const status = card.dataset.status;
+
+            const matchesSearch = teacherName.includes(term) || 
+                                courseNames.some(name => name.includes(term)) ||
+                                courseCodes.some(code => code.includes(term));
             
-            if (visibleCards.length === 0) {
-                if (!noResults) {
-                    const message = document.createElement('div');
-                    message.className = 'no-results-message';
-                    message.style.textAlign = 'center';
-                    message.style.padding = '40px';
-                    message.style.width = '100%';
-                    message.style.gridColumn = '1 / -1';
-                    message.innerHTML = '<p style="color: #64748b; font-style: italic;">No teachers or courses found matching your search.</p>';
-                    document.querySelector('.teachers-grid').appendChild(message);
-                }
-            } else if (noResults) {
-                noResults.remove();
+            const matchesFilter = (activeFilter === 'all' || activeFilter === status);
+
+            if (matchesSearch && matchesFilter) {
+                card.style.display = 'flex';
+            } else {
+                card.style.display = 'none';
             }
         });
-    }
+    });
+
+    // Initialize
+    updatePendingCount();
 });

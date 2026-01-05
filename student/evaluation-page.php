@@ -187,71 +187,120 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($evaluation_period)) {
         <?php include '../includes/sidebar_student.php'; ?>
 
         <main class="evaluation-page-main">
-            <h1>Evaluate Teacher</h1>
+            <div class="evaluation-breadcrumb">
+                <a href="student.php">Dashboard</a> / <a href="my-teachers.php">My Teachers</a> / <span>Evaluation</span>
+            </div>
 
             <?php if (isset($error)): ?>
-                <div class="error-message">
+                <div class="error-container">
+                    <div class="error-icon">⚠️</div>
+                    <h2>Oops! Evaluation Unvailable</h2>
                     <p><?php echo htmlspecialchars($error); ?></p>
-                    <a href="student.php">Return to Dashboard</a>
+                    <a href="student.php" class="btn-primary">Return to Dashboard</a>
                 </div>
             <?php else: ?>
-                <div class="evaluation-header">
-                    <h2>Evaluating: <?php echo htmlspecialchars($teacher['full_name']); ?></h2>
-                    <p><strong>Course:</strong> <?php echo htmlspecialchars($course['course_code'] . ' - ' . $course['name']); ?></p>
-                    <p><strong>Evaluation Period:</strong> <?php echo htmlspecialchars($evaluation_period['name']); ?></p>
+                <!-- Sticky Header -->
+                <div class="sticky-evaluation-header">
+                    <div class="header-top">
+                        <div class="teacher-mini-profile">
+                            <div class="mini-avatar">
+                                <img src="<?php echo getAvatarUrl($teacher['profile_pic'] ?? null, $teacher['full_name']); ?>" alt="">
+                            </div>
+                            <div class="mini-details">
+                                <h3><?php echo htmlspecialchars($teacher['full_name']); ?></h3>
+                                <p><?php echo htmlspecialchars($course['course_code'] . ' - ' . $course['name']); ?></p>
+                            </div>
+                        </div>
+                        <div class="anonymous-badge">
+                            <span class="lock-icon">🔒</span>
+                            <span class="badge-text">Anonymous Evaluation</span>
+                        </div>
+                    </div>
+                    <div class="header-progress">
+                        <div class="progress-info">
+                            <span class="progress-label">Your Progress</span>
+                            <span class="progress-percentage" id="progress-pct">0%</span>
+                        </div>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar-fill" id="progress-fill" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="evaluation-intro">
+                    <h1>Teacher Evaluation</h1>
+                    <p>Your honest feedback helps us improve the quality of education. Remember, this evaluation is <strong>completely anonymous</strong>.</p>
                 </div>
 
                 <?php if (isset($form_error)): ?>
                     <div class="error-message"><?php echo htmlspecialchars($form_error); ?></div>
                 <?php endif; ?>
 
-                <div class="evaluation-progress">
-                    <div class="progress-header">
-                        <h3>Evaluation Progress</h3>
-                        <span class="progress-count">0 of <?php echo count($criteria); ?> completed</span>
-                    </div>
-                    <div class="progress-bar-container">
-                        <div class="progress-bar-fill" id="progress-fill" style="width: 0%;"></div>
-                    </div>
-                </div>
-
                 <form id="evaluation-form" method="POST" action="">
-                    <div class="evaluation-form">
+                    <div class="criteria-container">
                         <?php foreach ($criteria as $index => $criterion): ?>
-                            <div class="criterion" data-criterion-id="<?php echo $criterion['id']; ?>">
-                                <div class="criterion-header">
-                                    <div class="criterion-number"><?php echo $index + 1; ?></div>
+                            <div class="criterion-card" id="criterion-<?php echo $criterion['id']; ?>" data-criterion-id="<?php echo $criterion['id']; ?>">
+                                <div class="criterion-number">Step <?php echo $index + 1; ?></div>
+                                <div class="criterion-content">
                                     <h3><?php echo htmlspecialchars($criterion['title']); ?></h3>
-                                </div>
-                                <p class="criterion-description"><?php echo htmlspecialchars($criterion['description']); ?></p>
+                                    <p class="description"><?php echo htmlspecialchars($criterion['description']); ?></p>
 
-                                <div class="rating-scale">
-                                    <?php for ($i = $criterion['rating_scale_min']; $i <= $criterion['rating_scale_max']; $i++): ?>
-                                        <label class="rating-option">
-                                            <input type="radio" name="criterion_<?php echo $criterion['id']; ?>" value="<?php echo $i; ?>" required>
-                                            <span class="rating-value"><?php echo $i; ?></span>
-                                        </label>
-                                    <?php endfor; ?>
-                                </div>
-
-                                <div class="rating-labels">
-                                    <span class="low-label">Poor</span>
-                                    <span class="high-label">Excellent</span>
+                                    <div class="rating-strip">
+                                        <?php for ($i = $criterion['rating_scale_min']; $i <= $criterion['rating_scale_max']; $i++): ?>
+                                            <label class="rating-item">
+                                                <input type="radio" name="criterion_<?php echo $criterion['id']; ?>" value="<?php echo $i; ?>" required>
+                                                <div class="rating-box">
+                                                    <span class="rating-num"><?php echo $i; ?></span>
+                                                    <span class="rating-text">
+                                                        <?php
+                                                        if ($i == $criterion['rating_scale_min']) echo "Poor";
+                                                        elseif ($i == $criterion['rating_scale_max']) echo "Excellent";
+                                                        else echo $i;
+                                                        ?>
+                                                    </span>
+                                                </div>
+                                            </label>
+                                        <?php endfor; ?>
+                                    </div>
                                 </div>
                             </div>
                         <?php endforeach; ?>
 
-                        <div class="additional-comments">
-                            <h3>Additional Comments</h3>
-                            <textarea name="additional_comments" placeholder="Share any additional feedback or comments about this teacher (optional)"></textarea>
+                        <div class="criterion-card comments-card">
+                            <div class="criterion-number">+</div>
+                            <div class="criterion-content">
+                                <h3>Additional Comments</h3>
+                                <p class="description">Do you have any other feedback or specific examples of this teacher's performance? (Optional)</p>
+                                <div class="textarea-wrapper">
+                                    <textarea name="additional_comments" id="additional_comments" placeholder="Write your comments here..."></textarea>
+                                    <div class="char-count"><span id="current-chars">0</span>/500</div>
+                                </div>
+                            </div>
                         </div>
 
-                        <div class="form-actions">
-                            <button type="submit" class="submit-btn">Submit Evaluation</button>
-                            <a href="student.php" class="cancel-btn">Cancel</a>
+                        <div class="form-footer-actions">
+                            <p class="privacy-note">By clicking submit, your evaluation will be recorded anonymously.</p>
+                            <div class="button-group">
+                                <a href="my-teachers.php" class="btn-cancel">Cancel</a>
+                                <button type="button" id="pre-submit-btn" class="btn-submit">Submit Evaluation</button>
+                            </div>
                         </div>
                     </div>
                 </form>
+
+                <!-- Confirmation Modal -->
+                <div id="confirm-modal" class="modal">
+                    <div class="modal-content">
+                        <div class="modal-icon">📤</div>
+                        <h2>Ready to Submit?</h2>
+                        <p>You have answered <span id="answered-count">0</span> out of <?php echo count($criteria); ?> questions.</p>
+                        <p class="modal-confirm-text">Once submitted, you cannot change your evaluation.</p>
+                        <div class="modal-actions">
+                            <button type="button" class="btn-secondary" id="close-modal">Wait, I'm not done</button>
+                            <button type="button" class="btn-primary" id="final-submit-btn">Yes, Submit Now</button>
+                        </div>
+                    </div>
+                </div>
             <?php endif; ?>
         </main>
     </section>
@@ -261,50 +310,103 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($evaluation_period)) {
     </footer>
 
     <script>
-        // Handle rating option selection styling and progress tracking
         document.addEventListener('DOMContentLoaded', function() {
-            const ratingOptions = document.querySelectorAll('.rating-option input[type="radio"]');
-            const totalCriteria = <?php echo count($criteria); ?>;
+            const form = document.getElementById('evaluation-form');
+            const ratingInputs = document.querySelectorAll('.rating-item input[type="radio"]');
             const progressFill = document.getElementById('progress-fill');
-            const progressCount = document.querySelector('.progress-count');
+            const progressPct = document.getElementById('progress-pct');
+            const totalCriteria = <?php echo count($criteria); ?>;
+            const preSubmitBtn = document.getElementById('pre-submit-btn');
+            const confirmModal = document.getElementById('confirm-modal');
+            const closeModal = document.getElementById('close-modal');
+            const finalSubmitBtn = document.getElementById('final-submit-btn');
+            const answeredCountSpan = document.getElementById('answered-count');
+            const commentsTextarea = document.getElementById('additional_comments');
+            const currentCharSpan = document.getElementById('current-chars');
 
+            // Progress tracking
             function updateProgress() {
-                const completedCriteria = new Set();
-                ratingOptions.forEach(function(radio) {
-                    if (radio.checked) {
-                        const criterionId = radio.closest('.criterion').dataset.criterionId;
-                        completedCriteria.add(criterionId);
+                const answered = new Set();
+                ratingInputs.forEach(input => {
+                    if (input.checked) {
+                        answered.add(input.name);
                     }
                 });
 
-                const completedCount = completedCriteria.size;
-                const progressPercent = (completedCount / totalCriteria) * 100;
+                const count = answered.size;
+                const percent = Math.round((count / totalCriteria) * 100);
 
-                progressFill.style.width = progressPercent + '%';
-                progressCount.textContent = completedCount + ' of ' + totalCriteria + ' completed';
+                progressFill.style.width = percent + '%';
+                progressPct.textContent = percent + '%';
+                answeredCountSpan.textContent = count;
+
+                return count;
             }
 
-            ratingOptions.forEach(function(radio) {
-                radio.addEventListener('change', function() {
-                    // Remove selected class from all options in the same group
-                    const groupName = this.name;
-                    const groupOptions = document.querySelectorAll(`input[name="${groupName}"]`);
+            ratingInputs.forEach(input => {
+                input.addEventListener('change', function() {
+                    // Visual feedback for selected item
+                    const card = this.closest('.criterion-card');
+                    card.classList.add('answered');
 
-                    groupOptions.forEach(function(option) {
-                        option.closest('.rating-option').classList.remove('selected');
+                    // Remove active from all in same strip
+                    this.closest('.rating-strip').querySelectorAll('.rating-item').forEach(item => {
+                        item.classList.remove('selected');
                     });
+                    this.parentElement.classList.add('selected');
 
-                    // Add selected class to the checked option
-                    if (this.checked) {
-                        this.closest('.rating-option').classList.add('selected');
-                    }
-
-                    // Update progress
                     updateProgress();
                 });
             });
 
-            // Initial progress update
+            // Character count for comments
+            commentsTextarea.addEventListener('input', function() {
+                const length = this.value.length;
+                currentCharSpan.textContent = length;
+                if (length > 500) {
+                    this.value = this.value.substring(0, 500);
+                    currentCharSpan.textContent = 500;
+                }
+            });
+
+            // Modal logic
+            preSubmitBtn.addEventListener('click', function() {
+                const answered = updateProgress();
+                if (answered < totalCriteria) {
+                    // Find first unanswered and scroll to it
+                    const unanswered = Array.from(document.querySelectorAll('.criterion-card')).find(card => {
+                        return !card.querySelector('input:checked') && !card.classList.contains('comments-card');
+                    });
+
+                    if (unanswered) {
+                        unanswered.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'center'
+                        });
+                        unanswered.classList.add('highlight-error');
+                        setTimeout(() => unanswered.classList.remove('highlight-error'), 2000);
+                    }
+
+                    alert('Please answer all evaluation questions before submitting.');
+                    return;
+                }
+                confirmModal.classList.add('active');
+            });
+
+            closeModal.addEventListener('click', () => confirmModal.classList.remove('active'));
+
+            finalSubmitBtn.addEventListener('click', function() {
+                this.disabled = true;
+                this.textContent = 'Submitting...';
+                form.submit();
+            });
+
+            // Close modal on outside click
+            window.addEventListener('click', (e) => {
+                if (e.target === confirmModal) confirmModal.classList.remove('active');
+            });
+
+            // Initial call
             updateProgress();
         });
     </script>

@@ -16,9 +16,6 @@ $user_role = $_SESSION['user_role'] ?? null;
 </head>
 
 <body>
-
-    <div class="background-grid"></div>
-
     <header class="main-header">
         <div class="nav-container">
             <a href="index.php" class="app-logo">
@@ -41,8 +38,7 @@ $user_role = $_SESSION['user_role'] ?? null;
                     ?>
                     <a href="<?php echo $dashboard_link; ?>" class="btn btn-primary">Dashboard</a>
                 <?php else: ?>
-                    <a href="auth/login.php" class="btn btn-outline" style="margin-right: 10px; border:none;">Log In</a>
-                    <a href="auth/register.php" class="btn btn-primary">Get Started</a>
+                    <a href="auth/login.php" class="btn btn-primary" style="padding: 10px 25px;">Log In</a>
                 <?php endif; ?>
             </div>
         </div>
@@ -77,7 +73,7 @@ $user_role = $_SESSION['user_role'] ?? null;
                 <?php if ($user_role): ?>
                     <a href="<?php echo $dashboard_link; ?>" class="btn btn-primary" style="padding: 15px 40px; font-size: 1.1rem;">Go to Dashboard</a>
                 <?php else: ?>
-                    <a href="auth/register.php" class="btn btn-primary" style="padding: 15px 40px; font-size: 1.1rem;">Start for Free</a>
+                    <a href="auth/login.php" class="btn btn-primary" style="padding: 15px 40px; font-size: 1.1rem;">Log In to Evaluate</a>
                     <a href="#how-it-works" class="btn btn-outline" style="padding: 15px 40px; font-size: 1.1rem; margin-left: 15px;">Learn More</a>
                 <?php endif; ?>
             </div>
@@ -182,7 +178,8 @@ $user_role = $_SESSION['user_role'] ?? null;
         <!-- Simple Footer CTA -->
         <section style="text-align:center; padding: 100px 20px; background: #f9fafb;">
             <h2 style="font-size: 2rem; margin-bottom: 20px; font-weight:800;">Ready to get started?</h2>
-            <a href="auth/register.php" class="btn btn-primary" style="padding: 15px 40px;">Create Account</a>
+            <p style="color: #666; margin-bottom: 30px;">Log in with your credentials provided by the administrator.</p>
+            <a href="auth/login.php" class="btn btn-primary" style="padding: 15px 40px;">Log In Now</a>
         </section>
 
     </main>

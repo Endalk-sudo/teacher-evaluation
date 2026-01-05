@@ -1,157 +1,175 @@
-/* Completed Evaluations Styles */
-.completed-evaluations-main {
-    display: flex;
-    flex-direction: column;
-    gap: 30px;
-    flex: 1;
-    padding: 40px;
-    background-color: #f9fafb;
-    min-height: 100vh;
-    animation: fadeIn 0.4s ease-out;
+/* Completed Evaluations Modern Styles */
+:root {
+    --primary-black: #000000;
+    --primary-black-hover: #333333;
+    --accent-emerald: #10b981;
+    --bg-gray: #f8fafc;
+    --text-slate-900: #0f172a;
+    --text-slate-600: #475569;
+    --card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.04), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
 }
 
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(10px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+.completed-evaluations-main {
+    padding: 40px;
+    background-color: var(--bg-gray);
+    min-height: 100vh;
 }
 
 .completed-evaluations-main h1 {
-    font-size: 2rem;
-    color: var(--primary-black);
-    font-weight: 700;
-    margin-bottom: 5px;
-    letter-spacing: -0.5px;
+    font-size: 2.25rem;
+    font-weight: 800;
+    color: var(--text-slate-900);
+    letter-spacing: -0.025em;
+    margin-bottom: 8px;
 }
 
 .completed-evaluations-main > p {
-    color: var(--secondary-gray);
-    font-size: 1rem;
-    margin-bottom: 20px;
+    color: var(--text-slate-600);
+    font-size: 1.1rem;
+    margin-bottom: 32px;
 }
 
 .completed-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-    gap: 25px;
+    grid-template-columns: repeat(auto-fill, minmax(450px, 1fr));
+    gap: 24px;
+    margin-bottom: 40px;
 }
 
 .evaluation-detail-card {
-    background: #fff;
-    padding: 25px;
-    border-radius: 16px;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
-    border: 1px solid rgba(0, 0, 0, 0.03);
-    transition: transform 0.2s;
-    border-left: 5px solid #2ecc71;
+    background: white;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: var(--card-shadow);
+    border: 1px solid rgba(226, 232, 240, 0.5);
+    transition: all 0.2s;
 }
 
 .evaluation-detail-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.06);
+    transform: translateY(-4px);
 }
 
 .evaluation-header {
-    margin-bottom: 20px;
-    padding-bottom: 15px;
-    border-bottom: 1px solid #f0f0f0;
+    background: var(--text-slate-900);
+    color: white;
+    padding: 24px;
 }
 
 .evaluation-header h3 {
-    font-size: 1.1rem;
-    color: var(--primary-black);
-    margin-bottom: 5px;
-}
-
-.evaluation-header p {
-    font-size: 0.9rem;
-    color: var(--secondary-gray);
-    margin-bottom: 4px;
-}
-
-.evaluation-summary {
-    margin-bottom: 20px;
-}
-
-.rating-summary {
-    margin-bottom: 15px;
-}
-
-.rating-summary h4 {
-    font-size: 1rem;
-    color: var(--primary-black);
-    margin-bottom: 5px;
-    font-weight: 600;
-}
-
-.additional-comments {
-    background-color: #fcfcfc;
-    padding: 15px;
-    border-radius: 8px;
-    border: 1px dashed #e0e0e0;
-}
-
-.additional-comments h4 {
-    font-size: 0.95rem;
-    color: var(--dark-gray);
-    margin-bottom: 8px;
-    font-weight: 600;
-}
-
-.additional-comments p {
-    font-style: italic;
-    color: var(--secondary-gray);
-    font-size: 0.9rem;
-    margin: 0;
+    margin: 0 0 12px 0;
+    font-size: 1.25rem;
+    font-weight: 700;
     line-height: 1.4;
 }
 
-.summary-stats {
-    margin-top: 30px;
-    text-align: center;
-    padding: 20px;
-    background: #fff;
+.evaluation-header p {
+    margin: 4px 0;
+    font-size: 0.9rem;
+    opacity: 0.8;
+}
+
+.evaluation-header p strong {
+    opacity: 1;
+}
+
+.evaluation-summary {
+    padding: 24px;
+}
+
+.rating-summary {
+    margin-bottom: 20px;
+}
+
+.rating-summary h4 {
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    color: var(--text-slate-600);
+    margin-bottom: 8px;
+    letter-spacing: 0.05em;
+}
+
+.score-badge {
+    display: inline-block;
+    background: #f1f5f9;
+    padding: 10px 20px;
     border-radius: 12px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--text-slate-900);
+}
+
+.score-badge span {
+    color: var(--primary-black);
+}
+
+.additional-comments {
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 16px;
+    border: 1px dashed #e2e8f0;
+}
+
+.additional-comments h4 {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-slate-900);
+    margin-bottom: 8px;
+}
+
+.additional-comments p {
+    font-size: 0.95rem;
+    color: var(--text-slate-600);
+    line-height: 1.5;
+    margin: 0;
+}
+
+.summary-stats {
+    background: white;
+    padding: 20px 30px;
+    border-radius: 16px;
+    box-shadow: var(--card-shadow);
+    display: inline-block;
 }
 
 .summary-stats p {
-    color: var(--secondary-gray);
-    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-slate-900);
+    margin: 0;
 }
 
 .no-evaluations {
     text-align: center;
-    padding: 40px;
-    color: var(--secondary-gray);
-    font-style: italic;
-    background: #fff;
-    border-radius: 12px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
-    grid-column: 1 / -1;
+    background: white;
+    padding: 60px 40px;
+    border-radius: 24px;
+    box-shadow: var(--card-shadow);
+}
+
+.no-evaluations p {
+    font-size: 1.25rem;
+    color: var(--text-slate-600);
+    margin-bottom: 24px;
 }
 
 .btn-primary {
-    display: inline-block;
-    background-color: var(--primary-black);
+    background: var(--primary-black);
     color: white;
-    padding: 12px 25px;
+    padding: 12px 30px;
+    border-radius: 10px;
+    font-weight: 700;
     text-decoration: none;
-    border-radius: 8px;
-    font-weight: 600;
-    font-size: 1rem;
+    display: inline-block;
     transition: all 0.2s;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-    margin-top: 20px;
 }
 
 .btn-primary:hover {
-    background-color: #333;
+    background: var(--primary-black-hover);
     transform: translateY(-2px);
-    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .completed-grid {
+        grid-template-columns: 1fr;
+    }
 }

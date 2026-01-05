@@ -60,9 +60,9 @@ $evaluations = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         <div class="evaluation-detail-card">
                             <div class="evaluation-header">
                                 <h3><?php echo htmlspecialchars($evaluation['course_code'] . ' - ' . $evaluation['course_name']); ?></h3>
-                                <p><strong>Teacher:</strong> <?php echo htmlspecialchars($evaluation['teacher_name']); ?></p>
-                                <p><strong>Period:</strong> <?php echo htmlspecialchars($evaluation['period_name']); ?></p>
-                                <p><strong>Submitted:</strong> <?php echo date('F j, Y', strtotime($evaluation['submitted_at'] ?? $evaluation['created_at'])); ?></p>
+                                <p>🎓 <strong>Teacher:</strong> <?php echo htmlspecialchars($evaluation['teacher_name']); ?></p>
+                                <p>📅 <strong>Period:</strong> <?php echo htmlspecialchars($evaluation['period_name']); ?></p>
+                                <p>⏱️ <strong>Submitted:</strong> <?php echo date('M d, Y', strtotime($evaluation['submitted_at'] ?? $evaluation['created_at'])); ?></p>
                             </div>
 
                             <div class="evaluation-summary">
@@ -81,13 +81,16 @@ $evaluations = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                 ?>
 
                                 <div class="rating-summary">
-                                    <h4>Average Rating: <?php echo number_format($avg_rating, 1); ?>/5</h4>
+                                    <h4>Performance Score</h4>
+                                    <div class="score-badge">
+                                        <span><?php echo number_format($avg_rating, 1); ?></span> / 5.0
+                                    </div>
                                 </div>
 
                                 <?php if ($evaluation['additional_comments']): ?>
                                     <div class="additional-comments">
-                                        <h4>Additional Comments:</h4>
-                                        <p><?php echo htmlspecialchars($evaluation['additional_comments']); ?></p>
+                                        <h4>Your Feedback:</h4>
+                                        <p>"<?php echo htmlspecialchars($evaluation['additional_comments']); ?>"</p>
                                     </div>
                                 <?php endif; ?>
                             </div>
