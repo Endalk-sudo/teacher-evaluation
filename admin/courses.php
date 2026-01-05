@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 // Create course
                 if (empty($course_code)) {
-                    $course_code = 'CRS-' . strtoupper(substr($course_name, 0, 3)) . rand(100, 999));
+                    $course_code = 'CRS-' . strtoupper(substr($course_name, 0, 3)) . rand(100, 999);
                 }
                 
                 // Check for duplicate code

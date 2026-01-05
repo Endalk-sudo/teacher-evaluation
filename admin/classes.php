@@ -60,20 +60,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($action === 'enroll_students') {
             $assignment_id = $_POST['assignment_id'];
             $section_id = $_POST['section_id']; // Target section
-            $course_id = $_POST['course_id'];
-            $academic_year_id = $_POST['academic_year_id'];
-            $semester = $_POST['semester'];
 
-            // Logic: Enroll all active students from the section into this course for this year/semester
-            $query = "INSERT IGNORE INTO student_enrollments (student_id, course_id, section_id, academic_year_id, semester)
-                      SELECT id, :course_id, :section_id, :academic_year_id, :semester 
+            // Logic: Enroll all active students from the section into this class
+            $query = "INSERT IGNORE INTO student_enrollments (student_id, class_id)
+                      SELECT id, :class_id
                       FROM users WHERE role = 'student' AND section_id = :section_id AND status = 'active'";
-            
+
             $stmt = $db->prepare($query);
-            $stmt->bindParam(':course_id', $course_id);
+            $stmt->bindParam(':class_id', $assignment_id);
             $stmt->bindParam(':section_id', $section_id);
-            $stmt->bindParam(':academic_year_id', $academic_year_id);
-            $stmt->bindParam(':semester', $semester);
 
             if ($stmt->execute()) {
                 $count = $stmt->rowCount();
@@ -94,11 +89,7 @@ $academic_years = $db->query("SELECT * FROM academic_years ORDER BY year_name DE
 // Fetch Class Assignments (The "Classes")
 $query = "
     SELECT c.*, u.full_name as teacher_name, co.name as course_name, co.course_code, s.name as section_name, ay.year_name,
-           (SELECT COUNT(*) FROM student_enrollments se
-            WHERE se.course_id = c.course_id
-            AND se.section_id = c.section_id
-            AND se.academic_year_id = c.academic_year_id
-            AND se.semester = c.semester) as student_count
+           (SELECT COUNT(*) FROM student_enrollments se WHERE se.class_id = c.id) as student_count
     FROM classes c
     JOIN users u ON c.teacher_id = u.id
     JOIN courses co ON c.course_id = co.id
