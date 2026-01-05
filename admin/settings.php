@@ -9,104 +9,59 @@ $database = new Database();
 $db = $database->getConnection();
 
 $message = '';
+$error = '';
+
+$user_id = $_SESSION['user_id'];
+$user = $db->prepare("SELECT * FROM users WHERE id = :id");
+$user->execute([':id' => $user_id]);
+$user = $user->fetch(PDO::FETCH_ASSOC);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (isset($_POST['action'])) {
-        $action = $_POST['action'];
+    if (isset($_POST['update_profile'])) {
+        $full_name = trim($_POST['full_name']);
+        $email = trim($_POST['email']);
 
-        if ($action === 'add_dept') {
-            $name = $_POST['name'];
-            $stmt = $db->prepare("INSERT INTO departments (name) VALUES (:name)");
-            $stmt->bindParam(':name', $name);
-            $stmt->execute();
-            $message = "Department added.";
-        } elseif ($action === 'delete_dept') {
-            $id = $_POST['id'];
-            $stmt = $db->prepare("DELETE FROM departments WHERE id = :id");
-            $stmt->bindParam(':id', $id);
-            $stmt->execute();
-            $message = "Department removed.";
-        } elseif ($action === 'add_section') {
-            $name = $_POST['name'];
-            $dept_id = $_POST['dept_id'] ?? 1;
-            $acad_id = 1;
-            $stmt = $db->prepare("INSERT INTO sections (name, department_id, academic_year_id) VALUES (:name, :dept, :acad)");
-            $stmt->bindParam(':name', $name);
-            $stmt->bindParam(':dept', $dept_id);
-            $stmt->bindParam(':acad', $acad_id);
-            $stmt->execute();
-            $message = "Section added.";
-        } elseif ($action === 'delete_section') {
-            $id = $_POST['id'];
-            $stmt = $db->prepare("DELETE FROM sections WHERE id = :id");
-            $stmt->bindParam(':id', $id);
-            $stmt->execute();
-            $message = "Section removed.";
+        if (empty($full_name) || empty($email)) {
+            $error = "All fields are required.";
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $error = "Invalid email format.";
+        } else {
+            // Check if email is already taken by another user
+            $stmt = $db->prepare("SELECT id FROM users WHERE email = :email AND id != :id");
+            $stmt->execute([':email' => $email, ':id' => $user_id]);
+            if ($stmt->rowCount() > 0) {
+                $error = "Email is already in use.";
+            } else {
+                $stmt = $db->prepare("UPDATE users SET full_name = :name, email = :email WHERE id = :id");
+                $stmt->execute([':name' => $full_name, ':email' => $email, ':id' => $user_id]);
+                $message = "Profile updated successfully.";
+                // Update session
+                $_SESSION['user_fullname'] = $full_name;
+                $user['full_name'] = $full_name;
+                $user['email'] = $email;
+            }
+        }
+    } elseif (isset($_POST['change_password'])) {
+        $current_password = $_POST['current_password'];
+        $new_password = $_POST['new_password'];
+        $confirm_password = $_POST['confirm_password'];
+
+        if (empty($current_password) || empty($new_password) || empty($confirm_password)) {
+            $error = "All password fields are required.";
+        } elseif ($new_password !== $confirm_password) {
+            $error = "New passwords do not match.";
+        } elseif (strlen($new_password) < 6) {
+            $error = "Password must be at least 6 characters.";
+        } elseif (!password_verify($current_password, $user['password_hash'])) {
+            $error = "Current password is incorrect.";
+        } else {
+            $new_hash = password_hash($new_password, PASSWORD_DEFAULT);
+            $stmt = $db->prepare("UPDATE users SET password_hash = :hash WHERE id = :id");
+            $stmt->execute([':hash' => $new_hash, ':id' => $user_id]);
+            $message = "Password changed successfully.";
         }
     }
 }
-
-// Ensure current_semester column exists (Auto-migration)
-try {
-    $check_col = $db->query("SHOW COLUMNS FROM academic_years LIKE 'current_semester'");
-    if ($check_col->rowCount() == 0) {
-        $db->exec("ALTER TABLE academic_years ADD COLUMN current_semester ENUM('Semester 1', 'Semester 2', 'Semester 3') DEFAULT 'Semester 1'");
-    }
-} catch (PDOException $e) {
-    // Ignore
-}
-
-// Handle Add Academic Year
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_academic_year'])) {
-    $year_name = trim($_POST['year_name']);
-    $start_date = $_POST['start_date'];
-    $end_date = $_POST['end_date'];
-
-    if (!empty($year_name) && !empty($start_date) && !empty($end_date)) {
-        try {
-            $stmt = $db->prepare("INSERT INTO academic_years (year_name, start_date, end_date, status, current_semester) VALUES (:name, :start, :end, 'upcoming', 'Semester 1')");
-            $stmt->execute([':name' => $year_name, ':start' => $start_date, ':end' => $end_date]);
-            $message = "Academic year added successfully.";
-        } catch (PDOException $e) {
-            $message = "Error: " . $e->getMessage();
-        }
-    } else {
-        $message = "All fields are required.";
-    }
-}
-
-// Handle Set Active Year
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['set_active_year'])) {
-    $year_id = $_POST['year_id'];
-    try {
-        $db->beginTransaction();
-        $db->query("UPDATE academic_years SET status = 'inactive' WHERE status = 'active'");
-        $stmt = $db->prepare("UPDATE academic_years SET status = 'active' WHERE id = :id");
-        $stmt->execute([':id' => $year_id]);
-        $db->commit();
-        $message = "Active academic year updated.";
-    } catch (PDOException $e) {
-        $db->rollBack();
-        $message = "Error: " . $e->getMessage();
-    }
-}
-
-// Handle Update Semester
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_semester'])) {
-    $year_id = $_POST['year_id'];
-    $semester = $_POST['semester'];
-    try {
-        $stmt = $db->prepare("UPDATE academic_years SET current_semester = :semester WHERE id = :id");
-        $stmt->execute([':semester' => $semester, ':id' => $year_id]);
-        $message = "Semester updated successfully.";
-    } catch (PDOException $e) {
-        $message = "Error: " . $e->getMessage();
-    }
-}
-
-$departments = $db->query("SELECT * FROM departments ORDER BY name")->fetchAll(PDO::FETCH_ASSOC);
-$sections = $db->query("SELECT s.*, d.name as dept_name FROM sections s JOIN departments d ON s.department_id = d.id ORDER BY s.name")->fetchAll(PDO::FETCH_ASSOC);
-$academic_years = $db->query("SELECT * FROM academic_years ORDER BY year_name DESC")->fetchAll(PDO::FETCH_ASSOC);
 
 ?>
 <!DOCTYPE html>
@@ -115,8 +70,8 @@ $academic_years = $db->query("SELECT * FROM academic_years ORDER BY year_name DE
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="../style.css?v=8">
-    <link rel="stylesheet" href="settings.css?v=8">
+    <link rel="stylesheet" href="../style.css?v=3">
+    <link rel="stylesheet" href="users.css">
     <title>Admin - Settings</title>
 </head>
 
@@ -127,9 +82,10 @@ $academic_years = $db->query("SELECT * FROM academic_years ORDER BY year_name DE
     <section class="main-content">
         <?php include '../includes/sidebar_admin.php'; ?>
 
-        <main class="admin-settings-main">
+        <main class="admin-users-main">
             <div class="page-header">
-                <h1>Settings & Hierarchy</h1>
+                <h1>Admin Settings</h1>
+                <p>Manage your account settings and preferences.</p>
             </div>
 
             <?php if ($message): ?>
@@ -137,150 +93,55 @@ $academic_years = $db->query("SELECT * FROM academic_years ORDER BY year_name DE
                     <?php echo $message; ?>
                 </div>
             <?php endif; ?>
+            <?php if ($error): ?>
+                <div class="alert alert-danger" style="background: #f8d7da; color: #721c24; padding: 10px; margin-bottom: 20px; border-radius: 4px;">
+                    <?php echo $error; ?>
+                </div>
+            <?php endif; ?>
 
-            <div class="settings-grid">
-                <!-- Departments -->
-                <div class="settings-card">
-                    <div class="card-header">
-                        <h2>Departments</h2>
-                    </div>
-                    <div class="card-body">
-                        <div class="tags-container" style="display:flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
-                            <?php foreach ($departments as $d): ?>
-                                <span class="tag" style="background: #e9ecef; padding: 5px 10px; border-radius: 20px; display: flex; align-items: center; gap: 5px;">
-                                    <?php echo htmlspecialchars($d['name']); ?>
-                                    <form method="POST" style="display:inline;">
-                                        <input type="hidden" name="action" value="delete_dept">
-                                        <input type="hidden" name="id" value="<?php echo $d['id']; ?>">
-                                        <button type="submit" style="border:none; background:none; cursor:pointer; color:red; font-weight:bold;">&times;</button>
-                                    </form>
-                                </span>
-                            <?php endforeach; ?>
+            <div class="settings-container" style="max-width: 600px; margin: 0 auto;">
+                <!-- Profile Information -->
+                <div class="settings-card" style="background: white; padding: 20px; border-radius: 8px; border: 1px solid #ddd; margin-bottom: 20px;">
+                    <h2 style="margin-bottom: 20px; color: #333;">Profile Information</h2>
+                    <form method="POST">
+                        <div class="form-group" style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">User ID</label>
+                            <input type="text" value="<?php echo htmlspecialchars($user['user_id']); ?>" readonly style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; background: #f8f9fa;">
                         </div>
-                        <form method="POST" class="add-tag-box" style="display:flex; gap: 10px;">
-                            <input type="hidden" name="action" value="add_dept">
-                            <input type="text" name="name" required placeholder="New department..." style="flex:1; padding: 8px;">
-                            <button type="submit" class="secondary-btn">Add</button>
-                        </form>
-                    </div>
+                        <div class="form-group" style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Full Name</label>
+                            <input type="text" name="full_name" value="<?php echo htmlspecialchars($user['full_name']); ?>" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Email Address</label>
+                            <input type="email" name="email" value="<?php echo htmlspecialchars($user['email']); ?>" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Role</label>
+                            <input type="text" value="Administrator" readonly style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; background: #f8f9fa;">
+                        </div>
+                        <button type="submit" name="update_profile" class="primary-btn" style="width: 100%;">Update Profile</button>
+                    </form>
                 </div>
 
-                <!-- Sections -->
-                <div class="settings-card">
-                    <div class="card-header">
-                        <h2>Sections</h2>
-                    </div>
-                    <div class="card-body">
-                        <div class="tags-container" style="display:flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
-                            <?php foreach ($sections as $s): ?>
-                                <span class="tag" style="background: #e9ecef; padding: 5px 10px; border-radius: 20px; display: flex; align-items: center; gap: 5px;" title="Department: <?php echo $s['dept_name']; ?>">
-                                    <?php echo htmlspecialchars($s['name']); ?>
-                                    <form method="POST" style="display:inline;">
-                                        <input type="hidden" name="action" value="delete_section">
-                                        <input type="hidden" name="id" value="<?php echo $s['id']; ?>">
-                                        <button type="submit" style="border:none; background:none; cursor:pointer; color:red; font-weight:bold;">&times;</button>
-                                    </form>
-                                </span>
-                            <?php endforeach; ?>
+                <!-- Change Password -->
+                <div class="settings-card" style="background: white; padding: 20px; border-radius: 8px; border: 1px solid #ddd;">
+                    <h2 style="margin-bottom: 20px; color: #333;">Change Password</h2>
+                    <form method="POST">
+                        <div class="form-group" style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Current Password</label>
+                            <input type="password" name="current_password" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
                         </div>
-                        <form method="POST" class="add-tag-box" style="display:flex; flex-direction: column; gap: 10px;">
-                            <input type="hidden" name="action" value="add_section">
-                            <input type="text" name="name" required placeholder="New section name (e.g. Year 1 Section A)..." style="padding: 8px;">
-                            <select name="dept_id" required style="padding: 8px;">
-                                <option value="">Assign to Department</option>
-                                <?php foreach ($departments as $d): ?>
-                                    <option value="<?php echo $d['id']; ?>"><?php echo htmlspecialchars($d['name']); ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                            <button type="submit" class="secondary-btn">Add Section</button>
-                        </form>
-                    </div>
-                </div>
-
-                <!-- Academic Years -->
-                <div class="settings-card">
-                    <div class="card-header">
-                        <h2>Academic Years</h2>
-                    </div>
-                    <div class="card-body">
-                        <div class="academic-years-container">
-                            <div class="academic-years-list">
-                                <table class="data-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Year</th>
-                                            <th>Semester</th>
-                                            <th>Status</th>
-                                            <th>Action</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <?php foreach ($academic_years as $ay): ?>
-                                            <tr>
-                                                <td>
-                                                    <div class="year-info">
-                                                        <div class="year-name"><?php echo htmlspecialchars($ay['year_name']); ?></div>
-                                                        <div class="year-dates"><?php echo $ay['start_date'] . ' - ' . $ay['end_date']; ?></div>
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    <?php if ($ay['status'] == 'active'): ?>
-                                                        <form method="POST" class="semester-form">
-                                                            <input type="hidden" name="year_id" value="<?php echo $ay['id']; ?>">
-                                                            <select name="semester" class="form-select semester-select" onchange="this.form.submit()">
-                                                                <option value="Semester 1" <?php echo ($ay['current_semester'] ?? '') == 'Semester 1' ? 'selected' : ''; ?>>Semester 1</option>
-                                                                <option value="Semester 2" <?php echo ($ay['current_semester'] ?? '') == 'Semester 2' ? 'selected' : ''; ?>>Semester 2</option>
-                                                                <option value="Semester 3" <?php echo ($ay['current_semester'] ?? '') == 'Semester 3' ? 'selected' : ''; ?>>Semester 3</option>
-                                                            </select>
-                                                            <input type="hidden" name="update_semester" value="1">
-                                                        </form>
-                                                    <?php else: ?>
-                                                        <span class="semester-inactive"><?php echo htmlspecialchars($ay['current_semester'] ?? 'N/A'); ?></span>
-                                                    <?php endif; ?>
-                                                </td>
-                                                <td>
-                                                    <span class="status-badge <?php echo $ay['status']; ?>">
-                                                        <?php echo ucfirst($ay['status']); ?>
-                                                    </span>
-                                                </td>
-                                                <td>
-                                                    <?php if ($ay['status'] !== 'active'): ?>
-                                                        <form method="POST" class="action-form">
-                                                            <input type="hidden" name="year_id" value="<?php echo $ay['id']; ?>">
-                                                            <button type="submit" name="set_active_year" class="btn btn-primary btn-sm">Set Active</button>
-                                                        </form>
-                                                    <?php else: ?>
-                                                        <span class="active-label">Active</span>
-                                                    <?php endif; ?>
-                                                </td>
-                                            </tr>
-                                        <?php endforeach; ?>
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <div class="add-academic-year-section">
-                                <h3>Add New Academic Year</h3>
-                                <form method="POST" class="add-academic-year-form">
-                                    <div class="form-group">
-                                        <label for="year_name">Year Name</label>
-                                        <input type="text" id="year_name" name="year_name" placeholder="e.g., 2024/25, 2025-2026" required>
-                                    </div>
-                                    <div class="form-row">
-                                        <div class="form-group">
-                                            <label for="start_date">Start Date</label>
-                                            <input type="date" id="start_date" name="start_date" required>
-                                        </div>
-                                        <div class="form-group">
-                                            <label for="end_date">End Date</label>
-                                            <input type="date" id="end_date" name="end_date" required>
-                                        </div>
-                                    </div>
-                                    <button type="submit" name="add_academic_year" class="btn btn-primary">Add Academic Year</button>
-                                </form>
-                            </div>
+                        <div class="form-group" style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">New Password</label>
+                            <input type="password" name="new_password" required minlength="6" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
                         </div>
-                    </div>
+                        <div class="form-group" style="margin-bottom: 15px;">
+                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Confirm New Password</label>
+                            <input type="password" name="confirm_password" required minlength="6" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        </div>
+                        <button type="submit" name="change_password" class="primary-btn" style="width: 100%; background: #28a745;">Change Password</button>
+                    </form>
                 </div>
             </div>
         </main>
