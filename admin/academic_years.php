@@ -22,17 +22,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $start_date = $_POST['start_date'];
             $end_date = $_POST['end_date'];
             $status = $_POST['status'] ?? 'upcoming';
-            $current_semester = $_POST['current_semester'] ?? 'Semester 1';
+            $semester = $_POST['semester'] ?? 'Semester 1';
 
             if (!empty($id)) {
                 // Update
-                $query = "UPDATE academic_years SET year_name = :year_name, start_date = :start_date, end_date = :end_date, status = :status, current_semester = :current_semester WHERE id = :id";
+                $query = "UPDATE academic_years SET year_name = :year_name, start_date = :start_date, end_date = :end_date, status = :status, semester = :semester WHERE id = :id";
                 $stmt = $db->prepare($query);
                 $stmt->bindParam(':year_name', $year_name);
                 $stmt->bindParam(':start_date', $start_date);
                 $stmt->bindParam(':end_date', $end_date);
                 $stmt->bindParam(':status', $status);
-                $stmt->bindParam(':current_semester', $current_semester);
+                $stmt->bindParam(':semester', $semester);
                 $stmt->bindParam(':id', $id);
 
                 if ($stmt->execute()) {
@@ -42,13 +42,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             } else {
                 // Create
-                $query = "INSERT INTO academic_years (year_name, start_date, end_date, status, current_semester) VALUES (:year_name, :start_date, :end_date, :status, :current_semester)";
+                $query = "INSERT INTO academic_years (year_name, start_date, end_date, status, semester) VALUES (:year_name, :start_date, :end_date, :status, :semester)";
                 $stmt = $db->prepare($query);
                 $stmt->bindParam(':year_name', $year_name);
                 $stmt->bindParam(':start_date', $start_date);
                 $stmt->bindParam(':end_date', $end_date);
                 $stmt->bindParam(':status', $status);
-                $stmt->bindParam(':current_semester', $current_semester);
+                $stmt->bindParam(':semester', $semester);
 
                 if ($stmt->execute()) {
                     $message = "Academic year created successfully!";
@@ -143,16 +143,16 @@ $years = $years_stmt->fetchAll(PDO::FETCH_ASSOC);
                                     <td><strong><?php echo htmlspecialchars($year['year_name']); ?></strong></td>
                                     <td><?php echo $year['start_date']; ?></td>
                                     <td><?php echo $year['end_date']; ?></td>
-                                    <td><?php echo $year['current_semester']; ?></td>
+                                    <td><?php echo $year['semester']; ?></td>
                                     <td><span class="status-badge <?php echo $year['status']; ?>"><?php echo ucfirst($year['status']); ?></span></td>
                                     <td>
                                         <button class="action-btn edit-btn"
-                                            data-id="<?php echo $year['id']; ?>"
-                                            data-year-name="<?php echo htmlspecialchars($year['year_name']); ?>"
-                                            data-start-date="<?php echo $year['start_date']; ?>"
-                                            data-end-date="<?php echo $year['end_date']; ?>"
-                                            data-status="<?php echo $year['status']; ?>"
-                                            data-semester="<?php echo $year['current_semester']; ?>">Edit</button>
+                                           data-id="<?php echo $year['id']; ?>"
+                                           data-year-name="<?php echo htmlspecialchars($year['year_name']); ?>"
+                                           data-start-date="<?php echo $year['start_date']; ?>"
+                                           data-end-date="<?php echo $year['end_date']; ?>"
+                                           data-status="<?php echo $year['status']; ?>"
+                                           data-semester="<?php echo $year['semester']; ?>">Edit</button>
                                         <form method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this year?');">
                                             <input type="hidden" name="action" value="delete_year">
                                             <input type="hidden" name="id" value="<?php echo $year['id']; ?>">
@@ -192,7 +192,7 @@ $years = $years_stmt->fetchAll(PDO::FETCH_ASSOC);
                 </div>
                 <div class="form-group">
                     <label>Current Semester</label>
-                    <select name="current_semester" id="form-semester">
+                    <select name="semester" id="form-semester">
                         <option value="Semester 1">Semester 1</option>
                         <option value="Semester 2">Semester 2</option>
                         <option value="Semester 3">Semester 3</option>

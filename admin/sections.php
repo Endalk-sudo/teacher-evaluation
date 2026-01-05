@@ -132,15 +132,15 @@ $sections = $sections_stmt->fetchAll(PDO::FETCH_ASSOC);
                                 <tr>
                                     <td><?php echo htmlspecialchars($sec['dept_name'] ?? 'General'); ?></td>
                                     <td><strong><?php echo htmlspecialchars($sec['name']); ?></strong></td>
-                                    <td>Year <?php echo $sec['year_level']; ?></td>
+                                    <td>Year <?php echo $sec['year_level'] ?? 'N/A'; ?></td>
                                     <td><?php echo htmlspecialchars($sec['description'] ?? ''); ?></td>
                                     <td>
                                         <button class="action-btn edit-btn"
                                             data-id="<?php echo $sec['id']; ?>"
                                             data-name="<?php echo htmlspecialchars($sec['name']); ?>"
                                             data-description="<?php echo htmlspecialchars($sec['description'] ?? ''); ?>"
-                                            data-year-level="<?php echo $sec['year_level']; ?>"
-                                            data-dept-id="<?php echo $sec['department_id']; ?>">Edit</button>
+                                            data-year-level="<?php echo $sec['year_level'] ?? ''; ?>"
+                                            data-dept-id="<?php echo $sec['department_id'] ?? ''; ?>">Edit</button>
                                         <form method="POST" style="display:inline;" onsubmit="return confirm('Are you sure?');">
                                             <input type="hidden" name="action" value="delete_section">
                                             <input type="hidden" name="id" value="<?php echo $sec['id']; ?>">
