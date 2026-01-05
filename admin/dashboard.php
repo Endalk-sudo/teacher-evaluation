@@ -35,7 +35,7 @@ $recent_evals = $db->query("
     JOIN users u_s ON e.student_id = u_s.id
     JOIN users u_t ON e.teacher_id = u_t.id
     JOIN classes c ON e.class_id = c.id
-    WHERE e.status = 'submitted'
+    WHERE e.is_submitted = 1
     ORDER BY e.submitted_at DESC
     LIMIT 5
 ")->fetchAll(PDO::FETCH_ASSOC);

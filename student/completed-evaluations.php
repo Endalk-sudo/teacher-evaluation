@@ -22,8 +22,8 @@ $evaluations_query = "
     JOIN users u ON e.teacher_id = u.id
     JOIN courses c ON e.course_id = c.id
     JOIN evaluation_periods ep ON e.evaluation_period_id = ep.id
-    WHERE e.student_id = :student_id 
-    AND e.status = 'submitted'
+    WHERE e.student_id = :student_id
+    AND e.is_submitted = 1
     ORDER BY e.submitted_at DESC
 ";
 

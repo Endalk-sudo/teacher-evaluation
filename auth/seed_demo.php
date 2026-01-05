@@ -11,12 +11,31 @@ if (!$db) {
 }
 
 try {
-    $db->beginTransaction();
-
     // 1. Disable foreign key checks
     $db->exec("SET FOREIGN_KEY_CHECKS = 0");
 
-    // 2. Reset Database Schema (Drop and Recreate Tables)
+    // 2. Explicitly DROP all tables to ensure a fresh schema
+    $tables_to_drop = [
+        'evaluation_answers',
+        'evaluations',
+        'evaluation_periods',
+        'student_enrollments',
+        'teacher_assignments',
+        'classes',
+        'courses',
+        'users',
+        'sections',
+        'academic_years',
+        'departments',
+        'evaluation_criteria',
+        'evaluation_aggregates'
+    ];
+
+    foreach ($tables_to_drop as $table) {
+        $db->exec("DROP TABLE IF EXISTS $table");
+    }
+
+    // 3. Reset Database Schema (Load from file)
     $schemaFile = '../backend/database_schema.sql';
     if (!file_exists($schemaFile)) {
         throw new Exception("Schema file not found at: $schemaFile");
@@ -24,7 +43,7 @@ try {
 
     $sql = file_get_contents($schemaFile);
     
-    // Remove comments to avoid issues (simple regex)
+    // Remove comments
     $sql = preg_replace('/--.*$/m', '', $sql);
     $sql = preg_replace('/\/\*.*?\*\//s', '', $sql);
 
@@ -37,30 +56,7 @@ try {
         }
     }
 
-    // 2.5 Clear any seed data that might have been in the schema file
-    // We need to disable FK checks again because the schema file might have enabled them
-    $db->exec("SET FOREIGN_KEY_CHECKS = 0");
-    
-    $tables_to_truncate = [
-        'evaluation_answers',
-        'evaluations',
-        'evaluation_periods',
-        'student_enrollments',
-        'teacher_assignments',
-        'classes',
-        'courses',
-        'users',
-        'sections',
-        'academic_years',
-        'departments',
-        'evaluation_criteria'
-    ];
-
-    foreach ($tables_to_truncate as $table) {
-        $db->exec("TRUNCATE TABLE $table");
-    }
-
-    // 3. Re-enable foreign key checks
+    // 5. Re-enable foreign key checks
     $db->exec("SET FOREIGN_KEY_CHECKS = 1");
 
     // 4. Seed Departments (Technology Related)
@@ -193,8 +189,8 @@ try {
     
     // 13. Seed Dummy Evaluations (For the CLOSED period)
     // Simulating Bereket evaluating Dawit (Class 1)
-    $db->exec("INSERT INTO evaluations (student_id, class_id, teacher_id, course_id, section_id, academic_year_id, semester, evaluation_period_id, additional_comments, is_submitted, submitted_at)
-               VALUES (7, 1, 2, 1, 1, $academic_year_id, 'Semester 1', $closed_period_id, 'Excellent explanations!', 1, NOW())");
+    $db->exec("INSERT INTO evaluations (student_id, class_id, teacher_id, course_id, evaluation_period_id, additional_comments, is_submitted, submitted_at)
+                VALUES (7, 1, 2, 1, $closed_period_id, 'Excellent explanations!', 1, NOW())");
     $eval_id = $db->lastInsertId();
     
     // Add answers for this evaluation
@@ -204,9 +200,7 @@ try {
         $stmt->execute([$eval_id, $i, $rating]);
     }
 
-    $db->commit();
     echo json_encode(['success' => true, 'message' => 'Demo data initialized successfully! Login with: admin/123, teacher/123, student/123']);
 } catch (Exception $e) {
-    if ($db->inTransaction()) $db->rollBack();
     echo json_encode(['success' => false, 'message' => 'Error: ' . $e->getMessage()]);
 }

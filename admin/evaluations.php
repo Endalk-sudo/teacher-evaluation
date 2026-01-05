@@ -98,26 +98,121 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         } elseif ($action === 'generate_assignments') {
             $period_id = $_POST['id'];
-            
+
             // Generate evaluation assignments for all active classes
             $query = "
                 INSERT IGNORE INTO evaluations (student_id, teacher_id, course_id, section_id, academic_year_id, semester, evaluation_period_id)
                 SELECT se.student_id, ta.teacher_id, ta.course_id, ta.section_id, ta.academic_year_id, ta.semester, :period_id
                 FROM student_enrollments se
-                JOIN teacher_assignments ta ON se.course_id = ta.course_id 
-                    AND se.section_id = ta.section_id 
-                    AND se.academic_year_id = ta.academic_year_id 
+                JOIN teacher_assignments ta ON se.course_id = ta.course_id
+                    AND se.section_id = ta.section_id
+                    AND se.academic_year_id = ta.academic_year_id
                     AND se.semester = ta.semester
                 WHERE se.status = 'enrolled' AND ta.status = 'active'
             ";
             $stmt = $db->prepare($query);
             $stmt->bindParam(':period_id', $period_id);
-            
+
             if ($stmt->execute()) {
                 $count = $stmt->rowCount();
                 $message = "Generated $count evaluation assignment(s).";
             } else {
                 $error = "Error generating assignments.";
+            }
+        } elseif ($action === 'create_criteria') {
+            $title = trim($_POST['title']);
+            $description = trim($_POST['description']);
+            $is_required = isset($_POST['is_required']) ? 1 : 0;
+
+            if (empty($title) || empty($description)) {
+                $error = "Title and description are required.";
+            } else {
+                // Get next order_number
+                $stmt = $db->query("SELECT MAX(order_number) as max_order FROM evaluation_criteria");
+                $max_order = $stmt->fetchColumn();
+                $order_number = $max_order ? $max_order + 1 : 1;
+
+                $stmt = $db->prepare("INSERT INTO evaluation_criteria (title, description, order_number, is_required) VALUES (:title, :desc, :order, :req)");
+                $stmt->bindParam(':title', $title);
+                $stmt->bindParam(':desc', $description);
+                $stmt->bindParam(':order', $order_number);
+                $stmt->bindParam(':req', $is_required);
+
+                if ($stmt->execute()) {
+                    $message = "Criteria added successfully.";
+                } else {
+                    $error = "Error adding criteria.";
+                }
+            }
+        } elseif ($action === 'update_criteria') {
+            $id = $_POST['id'];
+            $title = trim($_POST['title']);
+            $description = trim($_POST['description']);
+            $order_number = (int)$_POST['order_number'];
+            $is_required = isset($_POST['is_required']) ? 1 : 0;
+
+            if (empty($title) || empty($description) || $order_number < 1) {
+                $error = "Title, description, and valid order number are required.";
+            } else {
+                // Get current order
+                $stmt = $db->prepare("SELECT order_number FROM evaluation_criteria WHERE id = :id");
+                $stmt->bindParam(':id', $id);
+                $stmt->execute();
+                $current_order = $stmt->fetchColumn();
+
+                if ($order_number != $current_order) {
+                    if ($order_number < $current_order) {
+                        // Shift up: increase order_numbers from new to current-1
+                        $db->prepare("UPDATE evaluation_criteria SET order_number = order_number + 1 WHERE order_number >= :new AND order_number < :current AND id != :id")
+                            ->execute([':new' => $order_number, ':current' => $current_order, ':id' => $id]);
+                    } else {
+                        // Shift down: decrease order_numbers from current+1 to new
+                        $db->prepare("UPDATE evaluation_criteria SET order_number = order_number - 1 WHERE order_number > :current AND order_number <= :new AND id != :id")
+                            ->execute([':current' => $current_order, ':new' => $order_number, ':id' => $id]);
+                    }
+                }
+
+                $stmt = $db->prepare("UPDATE evaluation_criteria SET title = :title, description = :desc, order_number = :order, is_required = :req WHERE id = :id");
+                $stmt->bindParam(':title', $title);
+                $stmt->bindParam(':desc', $description);
+                $stmt->bindParam(':order', $order_number);
+                $stmt->bindParam(':req', $is_required);
+                $stmt->bindParam(':id', $id);
+
+                if ($stmt->execute()) {
+                    $message = "Criteria updated successfully.";
+                } else {
+                    $error = "Error updating criteria.";
+                }
+            }
+        } elseif ($action === 'delete_criteria') {
+            $id = $_POST['id'];
+
+            // Check if used in evaluations
+            $stmt = $db->prepare("SELECT COUNT(*) FROM evaluation_answers WHERE criterion_id = :id");
+            $stmt->bindParam(':id', $id);
+            $stmt->execute();
+            $usage_count = $stmt->fetchColumn();
+
+            if ($usage_count > 0) {
+                $error = "Cannot delete. This criteria has been used in $usage_count evaluation(s).";
+            } else {
+                // Get order_number
+                $stmt = $db->prepare("SELECT order_number FROM evaluation_criteria WHERE id = :id");
+                $stmt->bindParam(':id', $id);
+                $stmt->execute();
+                $order = $stmt->fetchColumn();
+
+                // Delete
+                $stmt = $db->prepare("DELETE FROM evaluation_criteria WHERE id = :id");
+                $stmt->bindParam(':id', $id);
+                if ($stmt->execute()) {
+                    // Shift down higher order_numbers
+                    $db->prepare("UPDATE evaluation_criteria SET order_number = order_number - 1 WHERE order_number > :order")->execute([':order' => $order]);
+                    $message = "Criteria deleted successfully.";
+                } else {
+                    $error = "Error deleting criteria.";
+                }
             }
         }
     }
@@ -291,14 +386,17 @@ $academic_years = $db->query("SELECT id, year_name FROM academic_years ORDER BY 
                 <div class="section-header" style="display: flex; justify-content: space-between; align-items: center;">
                     <div>
                         <h2>Evaluation Criteria</h2>
-                        <p>These 10 criteria form the standard evaluation form used by students.</p>
+                        <p>These criteria form the standard evaluation form used by students.</p>
                     </div>
-                    <a href="preview-evaluation.php" target="_blank" class="secondary-btn" style="text-decoration:none;">Preview Form</a>
+                    <div>
+                        <button id="add-criteria-btn" class="primary-btn">+ Add New Criteria</button>
+                        <a href="preview-evaluation.php" target="_blank" class="secondary-btn" style="text-decoration:none; margin-left: 10px;">Preview Form</a>
+                    </div>
                 </div>
 
                 <div class="evaluation-criteria-list" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 20px; margin-top: 20px;">
                     <?php foreach ($criteria as $c): ?>
-                        <div class="evaluation-criteria-card" style="background: white; padding: 20px; border-radius: 8px; border: 1px solid #ddd;">
+                        <div class="evaluation-criteria-card" style="background: white; padding: 20px; border-radius: 8px; border: 1px solid #ddd; position: relative;">
                             <div style="display: flex; justify-content: space-between; align-items: start;">
                                 <div>
                                     <span style="font-size: 12px; color: #666; text-transform: uppercase;">Criteria #<?php echo $c['order_number']; ?></span>
@@ -309,6 +407,17 @@ $academic_years = $db->query("SELECT id, year_name FROM academic_years ORDER BY 
                                 </div>
                             </div>
                             <p style="font-size: 14px; color: #555; margin-top: 10px; line-height: 1.5;"><?php echo htmlspecialchars($c['description']); ?></p>
+                            <div style="margin-top: 15px; display: flex; gap: 10px;">
+                                <button class="action-btn edit-criteria-btn"
+                                    data-id="<?php echo $c['id']; ?>"
+                                    data-title="<?php echo htmlspecialchars($c['title']); ?>"
+                                    data-description="<?php echo htmlspecialchars($c['description']); ?>"
+                                    data-order="<?php echo $c['order_number']; ?>"
+                                    data-required="<?php echo $c['is_required']; ?>">Edit</button>
+                                <button class="action-btn danger delete-criteria-btn"
+                                    data-id="<?php echo $c['id']; ?>"
+                                    data-title="<?php echo htmlspecialchars($c['title']); ?>">Delete</button>
+                            </div>
                         </div>
                     <?php endforeach; ?>
                 </div>
@@ -457,6 +566,77 @@ $academic_years = $db->query("SELECT id, year_name FROM academic_years ORDER BY 
         </div>
     </div>
 
+    <!-- Add Criteria Modal -->
+    <div id="add-criteria-modal" class="modal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
+        <div class="modal-content" style="background: white; padding: 20px; border-radius: 8px; width: 500px; max-width: 90%;">
+            <span class="close-add-criteria-modal" style="float: right; cursor: pointer; font-size: 24px;">&times;</span>
+            <h2>Add New Criteria</h2>
+            <form method="POST">
+                <input type="hidden" name="action" value="create_criteria">
+                <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" name="title" required placeholder="e.g., Subject Knowledge">
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea name="description" rows="3" required placeholder="Detailed description of the criteria"></textarea>
+                </div>
+                <div class="form-group">
+                    <label><input type="checkbox" name="is_required" checked> Required</label>
+                </div>
+                <div class="form-actions" style="margin-top: 20px;">
+                    <button type="submit" class="primary-btn" style="width: 100%;">Add Criteria</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Criteria Modal -->
+    <div id="edit-criteria-modal" class="modal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
+        <div class="modal-content" style="background: white; padding: 20px; border-radius: 8px; width: 500px; max-width: 90%;">
+            <span class="close-edit-criteria-modal" style="float: right; cursor: pointer; font-size: 24px;">&times;</span>
+            <h2>Edit Criteria</h2>
+            <form id="edit-criteria-form" method="POST">
+                <input type="hidden" name="action" value="update_criteria">
+                <input type="hidden" name="id" id="edit-criteria-id">
+                <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" name="title" id="edit-criteria-title" required>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea name="description" id="edit-criteria-description" rows="3" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Order Number</label>
+                    <input type="number" name="order_number" id="edit-criteria-order" min="1" required>
+                </div>
+                <div class="form-group">
+                    <label><input type="checkbox" name="is_required" id="edit-criteria-required"> Required</label>
+                </div>
+                <div class="form-actions" style="margin-top: 20px;">
+                    <button type="submit" class="primary-btn" style="width: 100%;">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Criteria Modal -->
+    <div id="delete-criteria-modal" class="modal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
+        <div class="modal-content" style="background: white; padding: 20px; border-radius: 8px; width: 400px; max-width: 90%;">
+            <h2 style="color: #dc3545;">Confirm Delete</h2>
+            <p id="delete-criteria-message"></p>
+            <form id="delete-criteria-form" method="POST">
+                <input type="hidden" name="action" value="delete_criteria">
+                <input type="hidden" name="id" id="delete-criteria-id">
+                <div class="form-actions" style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button type="button" class="action-btn" onclick="document.getElementById('delete-criteria-modal').style.display='none'">Cancel</button>
+                    <button type="submit" class="action-btn danger" style="background: #dc3545; color: white;">Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <?php include '../includes/footer.php'; ?>
 
     <script>
@@ -520,10 +700,52 @@ $academic_years = $db->query("SELECT id, year_name FROM academic_years ORDER BY 
                 });
             });
 
+            // Criteria Modals
+            const addCriteriaModal = document.getElementById('add-criteria-modal');
+            const editCriteriaModal = document.getElementById('edit-criteria-modal');
+            const deleteCriteriaModal = document.getElementById('delete-criteria-modal');
+
+            const addCriteriaBtn = document.getElementById('add-criteria-btn');
+            const closeAddCriteriaBtn = document.querySelector('.close-add-criteria-modal');
+            const closeEditCriteriaBtn = document.querySelector('.close-edit-criteria-modal');
+
+            if (addCriteriaBtn) {
+                addCriteriaBtn.addEventListener('click', () => addCriteriaModal.style.display = 'flex');
+            }
+            if (closeAddCriteriaBtn) {
+                closeAddCriteriaBtn.addEventListener('click', () => addCriteriaModal.style.display = 'none');
+            }
+            if (closeEditCriteriaBtn) {
+                closeEditCriteriaBtn.addEventListener('click', () => editCriteriaModal.style.display = 'none');
+            }
+
+            document.querySelectorAll('.edit-criteria-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.getElementById('edit-criteria-id').value = btn.dataset.id;
+                    document.getElementById('edit-criteria-title').value = btn.dataset.title;
+                    document.getElementById('edit-criteria-description').value = btn.dataset.description;
+                    document.getElementById('edit-criteria-order').value = btn.dataset.order;
+                    document.getElementById('edit-criteria-required').checked = btn.dataset.required == '1';
+                    editCriteriaModal.style.display = 'flex';
+                });
+            });
+
+            document.querySelectorAll('.delete-criteria-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.getElementById('delete-criteria-id').value = btn.dataset.id;
+                    document.getElementById('delete-criteria-message').innerHTML =
+                        `Are you sure you want to delete <strong>${btn.dataset.title}</strong>?`;
+                    deleteCriteriaModal.style.display = 'flex';
+                });
+            });
+
             window.addEventListener('click', (e) => {
                 if (e.target === createModal) createModal.style.display = 'none';
                 if (e.target === editModal) editModal.style.display = 'none';
                 if (e.target === deleteModal) deleteModal.style.display = 'none';
+                if (e.target === addCriteriaModal) addCriteriaModal.style.display = 'none';
+                if (e.target === editCriteriaModal) editCriteriaModal.style.display = 'none';
+                if (e.target === deleteCriteriaModal) deleteCriteriaModal.style.display = 'none';
             });
         });
     </script>

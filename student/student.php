@@ -162,7 +162,7 @@ $progress_percent = $total_to_evaluate > 0 ? round(($completed_evals_count / $to
                             <div class="evaluation-card">
                                 <p><?php echo htmlspecialchars($course['course_name']); ?> - <?php echo htmlspecialchars($course['teacher_name']); ?></p>
                                 <button class="evaluate-btn">
-                                    <a href="evaluation-page.php?course_id=<?php echo $course['course_id']; ?>&teacher_id=<?php echo $course['teacher_id_pk']; ?>">Evaluate</a>
+                                    <a href="evaluation-page.php?class_id=<?php echo $course['class_id']; ?>">Evaluate</a>
                                 </button>
                             </div>
                         <?php endforeach; ?>
