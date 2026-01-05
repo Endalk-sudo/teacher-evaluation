@@ -143,7 +143,7 @@ $overall_avg_rating = $stmt->fetch(PDO::FETCH_ASSOC)['overall_avg_rating'];
                                     <h4><?php echo htmlspecialchars($eval['course_code'] . ' - ' . $eval['course_name']); ?></h4>
                                     <p>Student: Anonymous</p>
                                     <p>Rating: <?php echo number_format($eval['avg_rating'], 1); ?>/5</p>
-                                    <p>Submitted: <?php echo date('M j, Y', strtotime($eval['submitted_at'])); ?></p>
+                                    <p>Submitted: <?php echo $eval['submitted_at'] ? date('M j, Y', strtotime($eval['submitted_at'])) : 'N/A'; ?></p>
                                 </div>
                             </div>
                         <?php endforeach; ?>

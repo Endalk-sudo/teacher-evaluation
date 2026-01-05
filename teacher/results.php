@@ -165,7 +165,7 @@ $criteria_ratings = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                     <h3><?php echo htmlspecialchars($eval['course_code'] . ' - ' . $eval['course_name']); ?></h3>
                                     <p><strong>Period:</strong> <?php echo htmlspecialchars($eval['period_name']); ?></p>
                                     <p><strong>Rating:</strong> <?php echo number_format((float)$eval['avg_rating'], 1); ?>/5</p>
-                                    <p><strong>Submitted:</strong> <?php echo date('F j, Y', strtotime($eval['submitted_at'])); ?></p>
+                                    <p><strong>Submitted:</strong> <?php echo $eval['submitted_at'] ? date('F j, Y', strtotime($eval['submitted_at'])) : 'N/A'; ?></p>
                                 </div>
 
                                 <?php if ($eval['additional_comments']): ?>

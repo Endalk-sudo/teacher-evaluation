@@ -62,7 +62,7 @@ $evaluations = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                 <h3><?php echo htmlspecialchars($evaluation['course_code'] . ' - ' . $evaluation['course_name']); ?></h3>
                                 <p>🎓 <strong>Teacher:</strong> <?php echo htmlspecialchars($evaluation['teacher_name']); ?></p>
                                 <p>📅 <strong>Period:</strong> <?php echo htmlspecialchars($evaluation['period_name']); ?></p>
-                                <p>⏱️ <strong>Submitted:</strong> <?php echo date('M d, Y', strtotime($evaluation['submitted_at'] ?? $evaluation['created_at'])); ?></p>
+                                <p>⏱️ <strong>Submitted:</strong> <?php echo ($evaluation['submitted_at'] || $evaluation['created_at']) ? date('M d, Y', strtotime($evaluation['submitted_at'] ?? $evaluation['created_at'])) : 'N/A'; ?></p>
                             </div>
 
                             <div class="evaluation-summary">
