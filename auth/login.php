@@ -47,6 +47,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 // Check if account is active (allow null/empty status as active for backwards compatibility)
                 if ($user['status'] === 'inactive') {
                     $error = "Account is inactive. Please contact administrator.";
+                } elseif ($user['status'] === 'pending') {
+                    $error = "Your account is pending approval. Please wait for an administrator to approve your registration.";
                 } else {
                     // Set session variables
                     $_SESSION['user_id'] = $user['id'];
@@ -117,7 +119,27 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 </div>
                 <button type="submit" class="login-btn">Login</button>
             </form>
-            <p class="contact-admin">Don't have an account or lost your password? Please contact your school administrator.</p>
+            <p class="register-hint">Don't have an account? <a href="register.php">Register here</a></p>
+
+            <div class="demo-tools">
+                <h3>🛠️ Demo Tools</h3>
+                <p>Quick access for testing:</p>
+                <div class="demo-buttons">
+                    <button type="button" class="demo-btn" onclick="quickLogin('admin', '123')">
+                        <span>Abebe Kebede</span><small>(Admin)</small>
+                    </button>
+                    <button type="button" class="demo-btn" onclick="quickLogin('teacher', '123')">
+                        <span>Dawit Yohannes</span><small>(Teacher)</small>
+                    </button>
+                    <button type="button" class="demo-btn" onclick="quickLogin('student', '123')">
+                        <span>Bereket Assefa</span><small>(Student)</small>
+                    </button>
+                </div>
+                <button type="button" class="seed-btn" id="seed-demo-btn">Initialize Demo Data</button>
+                <div id="seed-message"></div>
+            </div>
+
+            <p class="contact-admin">If you can't log in, please contact your school administrator.</p>
         </div>
     </main>
 

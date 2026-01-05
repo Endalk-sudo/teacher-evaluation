@@ -38,7 +38,8 @@ $user_role = $_SESSION['user_role'] ?? null;
                     ?>
                     <a href="<?php echo $dashboard_link; ?>" class="btn btn-primary">Dashboard</a>
                 <?php else: ?>
-                    <a href="auth/login.php" class="btn btn-primary" style="padding: 10px 25px;">Log In</a>
+                    <a href="auth/login.php" class="btn btn-outline" style="padding: 10px 25px;">Log In</a>
+                    <a href="auth/register.php" class="btn btn-primary" style="padding: 10px 25px; margin-left: 10px;">Register</a>
                 <?php endif; ?>
             </div>
         </div>
@@ -74,7 +75,7 @@ $user_role = $_SESSION['user_role'] ?? null;
                     <a href="<?php echo $dashboard_link; ?>" class="btn btn-primary" style="padding: 15px 40px; font-size: 1.1rem;">Go to Dashboard</a>
                 <?php else: ?>
                     <a href="auth/login.php" class="btn btn-primary" style="padding: 15px 40px; font-size: 1.1rem;">Log In to Evaluate</a>
-                    <a href="#how-it-works" class="btn btn-outline" style="padding: 15px 40px; font-size: 1.1rem; margin-left: 15px;">Learn More</a>
+                    <a href="auth/register.php" class="btn btn-outline" style="padding: 15px 40px; font-size: 1.1rem; margin-left: 15px;">Create Account</a>
                 <?php endif; ?>
             </div>
         </section>
@@ -178,8 +179,11 @@ $user_role = $_SESSION['user_role'] ?? null;
         <!-- Simple Footer CTA -->
         <section style="text-align:center; padding: 100px 20px; background: #f9fafb;">
             <h2 style="font-size: 2rem; margin-bottom: 20px; font-weight:800;">Ready to get started?</h2>
-            <p style="color: #666; margin-bottom: 30px;">Log in with your credentials provided by the administrator.</p>
-            <a href="auth/login.php" class="btn btn-primary" style="padding: 15px 40px;">Log In Now</a>
+            <p style="color: #666; margin-bottom: 30px;">Join your colleagues and students in improving our educational standards.</p>
+            <div style="display: flex; justify-content: center; gap: 20px;">
+                <a href="auth/login.php" class="btn btn-outline" style="padding: 15px 40px;">Log In Now</a>
+                <a href="auth/register.php" class="btn btn-primary" style="padding: 15px 40px;">Register Account</a>
+            </div>
         </section>
 
     </main>

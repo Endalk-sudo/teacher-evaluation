@@ -30,3 +30,35 @@ document.getElementById('login-form').addEventListener('submit', function(event)
     
     // Form will submit to login.php naturally if validation passes
 });
+
+// Quick login function for demo
+function quickLogin(username, password) {
+    document.getElementById('username').value = username;
+    document.getElementById('password').value = password;
+    document.getElementById('login-form').submit();
+}
+
+// Seed Demo Data
+document.getElementById('seed-demo-btn').addEventListener('click', function() {
+    const btn = this;
+    const msg = document.getElementById('seed-message');
+    
+    btn.disabled = true;
+    btn.textContent = 'Processing...';
+    msg.textContent = '';
+
+    fetch('seed_demo.php')
+        .then(response => response.json())
+        .then(data => {
+            msg.textContent = data.message;
+            msg.className = data.success ? 'success-text' : 'error-text';
+            btn.disabled = false;
+            btn.textContent = 'Initialize Demo Data';
+        })
+        .catch(error => {
+            msg.textContent = 'Error: Could not connect to the server.';
+            msg.className = 'error-text';
+            btn.disabled = false;
+            btn.textContent = 'Initialize Demo Data';
+        });
+});

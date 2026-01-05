@@ -149,16 +149,148 @@ body {
     text-align: left;
 }
 
-.demo-title {
+.demo-buttons {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.demo-btn {
+    padding: 10px 5px;
+    font-size: 0.8rem;
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 600;
+}
+
+.demo-btn:hover {
+    background: #f1f5f9;
+    border-color: var(--text-black);
+}
+
+.seed-btn {
+    width: 100%;
+    padding: 12px;
+    background: white;
+    color: var(--text-black);
+    border: 2px dashed var(--border-color);
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.seed-btn:hover {
+    border-color: var(--text-black);
+    background: #f8fafc;
+}
+
+#seed-message {
+    margin-top: 10px;
     font-size: 0.85rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--text-light-gray);
-    margin-bottom: 15px;
     font-weight: 600;
     text-align: center;
 }
 
+.success-text { color: var(--success-green); }
+.error-text { color: var(--error-red); }
+
+.register-hint {
+    margin-top: 24px;
+    font-size: 0.9rem;
+    color: var(--text-light-gray);
+}
+
+.register-hint a {
+    color: var(--text-black);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.demo-tools {
+    margin-top: 32px;
+    padding: 24px;
+    background: #f8fafc;
+    border-radius: 16px;
+    border: 1px solid #e2e8f0;
+    text-align: left;
+}
+
+.demo-tools h3 {
+    font-size: 0.9rem;
+    color: var(--text-slate-900);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+}
+
+.demo-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.demo-btn {
+    width: 100%;
+    padding: 12px;
+    font-size: 0.85rem;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 700;
+    color: var(--text-slate-900);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.demo-btn:hover {
+    background: white;
+    border-color: var(--primary-black);
+    transform: translateX(4px);
+}
+
+.demo-btn span {
+    flex: 1;
+    text-align: left;
+}
+
+.demo-btn small {
+    font-weight: 600;
+    color: var(--text-slate-600);
+    background: #f1f5f9;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+}
+
+.seed-btn {
+    width: 100%;
+    padding: 12px;
+    background: #f1f5f9;
+    color: var(--text-slate-600);
+    border: 1px dashed #cbd5e1;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 8px;
+}
+
+.seed-btn:hover {
+    background: #e2e8f0;
+    color: var(--text-slate-900);
+}
 
 /* Ensure .app-logo works in auth pages */
 .app-logo {
@@ -181,6 +313,6 @@ body {
     display: flex;
     justify-content: flex-start; /* Logo on left */
     z-index: 100;
-    background: transparent !important; /* Let body grid show through */
-    backdrop-filter: none !important; /* Clean look */
+    background: transparent !important;
+    backdrop-filter: none !important;
 }
