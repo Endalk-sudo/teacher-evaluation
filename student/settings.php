@@ -5,19 +5,9 @@ require_once '../backend/config.php';
 // Check if user is student
 checkRole('student');
 
-// Include database configuration
-require_once '../backend/config.php';
-
 // Get user information from session
 $user_id = $_SESSION['user_id'];
-$user_role = $_SESSION['user_role'];
 $user_fullname = $_SESSION['user_fullname'];
-
-// If user is not a student, redirect
-if ($user_role !== 'student') {
-    header("Location: ../index.php");
-    exit();
-}
 
 // Get database connection
 $database = new Database();

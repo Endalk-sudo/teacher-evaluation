@@ -1,25 +1,13 @@
 <?php
-session_start();
-
-// Check if user is logged in
-if (!isset($_SESSION['user_id'])) {
-    header("Location: ../auth/login.php");
-    exit();
-}
-
-// Include database configuration
+require_once '../includes/session_control.php';
 require_once '../backend/config.php';
+
+// Check if user is student
+checkRole('student');
 
 // Get user information from session
 $user_id = $_SESSION['user_id'];
-$user_role = $_SESSION['user_role'];
 $user_fullname = $_SESSION['user_fullname'];
-
-// If user is not a student, redirect
-if ($user_role !== 'student') {
-    header("Location: ../index.php");
-    exit();
-}
 
 // Get database connection
 $database = new Database();
