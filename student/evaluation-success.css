@@ -1,0 +1,121 @@
+/* Evaluation Success Modern Styles */
+:root {
+    --primary-black: #000000;
+    --primary-black-hover: #333333;
+    --accent-emerald: #10b981;
+    --bg-gray: #f8fafc;
+    --text-slate-900: #0f172a;
+    --text-slate-600: #475569;
+    --card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.04), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+}
+
+.evaluation-success-main {
+    padding: 80px 40px;
+    background-color: var(--bg-gray);
+    min-height: calc(100vh - 120px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.4s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.success-card {
+    background: white;
+    border-radius: 32px;
+    padding: 60px 40px;
+    box-shadow: var(--card-shadow);
+    text-align: center;
+    max-width: 600px;
+    width: 100%;
+    border: 1px solid rgba(226, 232, 240, 0.5);
+}
+
+.success-icon-wrapper {
+    width: 100px;
+    height: 100px;
+    background: #f0fdf4;
+    border-radius: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 30px;
+}
+
+.success-icon-wrapper span {
+    font-size: 3.5rem;
+}
+
+.success-card h1 {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: var(--text-slate-900);
+    letter-spacing: -0.025em;
+    margin-bottom: 12px;
+}
+
+.success-card p {
+    font-size: 1.15rem;
+    color: var(--text-slate-600);
+    margin-bottom: 40px;
+    line-height: 1.6;
+}
+
+.success-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 320px;
+    margin: 0 auto;
+}
+
+.btn-black {
+    background: var(--primary-black);
+    color: white;
+    padding: 16px 32px;
+    border-radius: 14px;
+    font-weight: 700;
+    font-size: 1rem;
+    text-decoration: none;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+}
+
+.btn-black:hover {
+    background: var(--primary-black-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+}
+
+.btn-outline {
+    background: white;
+    color: var(--text-slate-900);
+    padding: 14px 32px;
+    border-radius: 14px;
+    font-weight: 700;
+    font-size: 1rem;
+    text-decoration: none;
+    border: 2px solid #e2e8f0;
+    transition: all 0.2s;
+}
+
+.btn-outline:hover {
+    border-color: var(--text-slate-900);
+    background: #f8fafc;
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+    .success-card {
+        padding: 40px 24px;
+        border-radius: 24px;
+    }
+    
+    .success-card h1 {
+        font-size: 2rem;
+    }
+}

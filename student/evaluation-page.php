@@ -117,29 +117,33 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($evaluation_period)) {
         $stmt->bindParam(':teacher_id', $teacher_id);
         $stmt->bindParam(':course_id', $course_id);
         $stmt->bindParam(':section_id', $student['section_id']);
-        $stmt->bindParam(':academic_year_id', $student['academic_year_id'] ?? 1); // Default to first academic year
-        $stmt->bindParam(':period_id', $evaluation_period['id']);
+
+        $academic_year_id = $student['academic_year_id'] ?? 1;
+        $stmt->bindParam(':academic_year_id', $academic_year_id);
+
+        $period_id = $evaluation_period['id'];
+        $stmt->bindParam(':period_id', $period_id);
         $stmt->execute();
 
         $evaluation_id = $db->lastInsertId();
 
         // Insert evaluation answers
+        $insert_answer_query = "
+            INSERT INTO evaluation_answers 
+            (evaluation_id, criterion_id, rating_value) 
+            VALUES (:evaluation_id, :criterion_id, :rating_value)
+        ";
+        $answer_stmt = $db->prepare($insert_answer_query);
+
         foreach ($criteria as $criterion) {
             $answer_key = 'criterion_' . $criterion['id'];
             $answer_value = $_POST[$answer_key] ?? null;
 
             if ($answer_value !== null) {
-                $insert_answer_query = "
-                    INSERT INTO evaluation_answers 
-                    (evaluation_id, criterion_id, rating_value) 
-                    VALUES (:evaluation_id, :criterion_id, :rating_value)
-                ";
-
-                $stmt = $db->prepare($insert_answer_query);
-                $stmt->bindParam(':evaluation_id', $evaluation_id);
-                $stmt->bindParam(':criterion_id', $criterion['id']);
-                $stmt->bindParam(':rating_value', $answer_value);
-                $stmt->execute();
+                $answer_stmt->bindValue(':evaluation_id', $evaluation_id);
+                $answer_stmt->bindValue(':criterion_id', $criterion['id']);
+                $answer_stmt->bindValue(':rating_value', $answer_value);
+                $answer_stmt->execute();
             }
         }
 
