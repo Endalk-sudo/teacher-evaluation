@@ -203,22 +203,27 @@ function getDepartmentName($db, $dept_id)
         <?php include '../includes/sidebar_teacher.php'; ?>
 
         <main class="teacher-results-main">
-            <h1 class="page-title">Evaluation Results</h1>
-            
+            <div class="page-header">
+                <h1>Evaluation Results</h1>
+                <p>View detailed performance metrics and student feedback from evaluation periods.</p>
+            </div>
+
             <!-- Period Selection -->
             <?php if (count($all_periods) > 0): ?>
-                <div class="period-selector">
+                <div class="filter-bar" style="background: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; gap: 15px; flex-wrap: wrap;">
                     <form method="GET" action="">
-                        <label for="period_id">Select Evaluation Period:</label>
-                        <select name="period_id" id="period_id" onchange="this.form.submit()">
-                            <?php foreach ($all_periods as $period): ?>
-                                <option value="<?php echo $period['id']; ?>" 
-                                    <?php echo ($selected_period_id == $period['id']) ? 'selected' : ''; ?>>
-                                    <?php echo htmlspecialchars($period['name']); ?> 
-                                    (<?php echo date('M j, Y', strtotime($period['end_date'])); ?>)
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
+                        <div class="form-group" style="margin: 0;">
+                            <label style="font-size: 12px;">Select Evaluation Period:</label>
+                            <select name="period_id" id="period_id" onchange="this.form.submit()" style="padding: 8px; border-radius: 4px; border: 1px solid #ddd;">
+                                <?php foreach ($all_periods as $period): ?>
+                                    <option value="<?php echo $period['id']; ?>"
+                                        <?php echo ($selected_period_id == $period['id']) ? 'selected' : ''; ?>>
+                                        <?php echo htmlspecialchars($period['name']); ?>
+                                        (<?php echo date('M j, Y', strtotime($period['end_date'])); ?>)
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
                     </form>
                 </div>
             <?php endif; ?>
@@ -389,10 +394,10 @@ function getDepartmentName($db, $dept_id)
                                     FROM evaluation_criteria ec
                                     LEFT JOIN evaluation_answers ea ON ec.id = ea.criterion_id
                                     LEFT JOIN evaluations e ON ea.evaluation_id = e.id
-                                    WHERE e.teacher_id = :teacher_id 
+                                    WHERE e.teacher_id = :teacher_id
                                         AND e.evaluation_period_id = :period_id
                                         AND e.class_id = :class_id
-                                        AND e.status = 'submitted'
+                                        AND e.is_submitted = 1
                                     GROUP BY ec.id, ec.title, ec.order_number
                                     ORDER BY ec.order_number ASC
                                     LIMIT 3
@@ -409,10 +414,10 @@ function getDepartmentName($db, $dept_id)
                                     SELECT AVG(CASE WHEN ea.rating_value = 0 THEN NULL ELSE ea.rating_value END) as avg_rating
                                     FROM evaluations e
                                     LEFT JOIN evaluation_answers ea ON e.id = ea.evaluation_id
-                                    WHERE e.teacher_id = :teacher_id2 
+                                    WHERE e.teacher_id = :teacher_id2
                                         AND e.evaluation_period_id = :period_id2
                                         AND e.class_id = :class_id2
-                                        AND e.status = 'submitted'
+                                        AND e.is_submitted = 1
                                 ";
                                 $stmt = $db->prepare($class_avg_query);
                                 $stmt->bindParam(':teacher_id', $user_id);
