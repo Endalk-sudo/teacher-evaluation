@@ -16,19 +16,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['action'])) {
         $action = $_POST['action'];
 
-        if ($action === 'save_department') {
-            $dept_id = $_POST['id'] ?? '';
+        if ($action === 'save_dept') {
+            $id = $_POST['id'] ?? '';
             $name = $_POST['name'];
             $description = $_POST['description'];
-            $status = $_POST['status'] ?? 'active';
+            $head_id = !empty($_POST['head_id']) ? $_POST['head_id'] : null;
 
-            if (!empty($dept_id)) {
+            if (!empty($id)) {
                 // Update
-                $stmt = $db->prepare("UPDATE departments SET name = :name, description = :description, status = :status WHERE id = :id");
+                $query = "UPDATE departments SET name = :name, description = :description, head_id = :head_id WHERE id = :id";
+                $stmt = $db->prepare($query);
                 $stmt->bindParam(':name', $name);
                 $stmt->bindParam(':description', $description);
-                $stmt->bindParam(':status', $status);
-                $stmt->bindParam(':id', $dept_id);
+                $stmt->bindParam(':head_id', $head_id);
+                $stmt->bindParam(':id', $id);
 
                 if ($stmt->execute()) {
                     $message = "Department updated successfully!";
@@ -37,63 +38,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             } else {
                 // Create
-                $stmt = $db->prepare("INSERT INTO departments (name, description, status) VALUES (:name, :description, :status)");
+                $query = "INSERT INTO departments (name, description, head_id) VALUES (:name, :description, :head_id)";
+                $stmt = $db->prepare($query);
                 $stmt->bindParam(':name', $name);
                 $stmt->bindParam(':description', $description);
-                $stmt->bindParam(':status', $status);
+                $stmt->bindParam(':head_id', $head_id);
 
                 if ($stmt->execute()) {
                     $message = "Department created successfully!";
                 } else {
-                    $error = "Error creating department. Name may already exist.";
+                    $error = "Error creating department.";
                 }
             }
-        } elseif ($action === 'toggle_status') {
+        } elseif ($action === 'delete_dept') {
             $id = $_POST['id'];
-            $new_status = $_POST['current_status'] === 'active' ? 'inactive' : 'active';
-            $stmt = $db->prepare("UPDATE departments SET status = :status WHERE id = :id");
-            $stmt->bindParam(':status', $new_status);
+            $stmt = $db->prepare("DELETE FROM departments WHERE id = :id");
             $stmt->bindParam(':id', $id);
-            if ($stmt->execute()) {
-                $message = "Department status updated to $new_status.";
-            }
-        } elseif ($action === 'delete_department') {
-            $id = $_POST['id'];
-            // Check if department has associated users or courses
-            $stmt = $db->prepare("SELECT COUNT(*) FROM users WHERE department_id = :id");
-            $stmt->bindParam(':id', $id);
-            $stmt->execute();
-            $user_count = $stmt->fetchColumn();
-
-            $stmt = $db->prepare("SELECT COUNT(*) FROM courses WHERE department_id = :id");
-            $stmt->bindParam(':id', $id);
-            $stmt->execute();
-            $course_count = $stmt->fetchColumn();
-
-            if ($user_count > 0 || $course_count > 0) {
-                $error = "Cannot delete department. It has $user_count users and $course_count courses assigned.";
-            } else {
-                $stmt = $db->prepare("DELETE FROM departments WHERE id = :id");
-                $stmt->bindParam(':id', $id);
+            try {
                 if ($stmt->execute()) {
-                    $message = "Department deleted successfully.";
+                    $message = "Department deleted successfully!";
+                } else {
+                    $error = "Error deleting department.";
                 }
+            } catch (PDOException $e) {
+                $error = "Cannot delete department. It may have users or courses assigned to it.";
             }
         }
     }
 }
 
-// Fetch Departments with counts
-$query = "
-    SELECT d.*, 
-           (SELECT COUNT(*) FROM users WHERE department_id = d.id AND role = 'teacher') as teacher_count,
-           (SELECT COUNT(*) FROM users WHERE department_id = d.id AND role = 'student') as student_count,
-           (SELECT COUNT(*) FROM courses WHERE department_id = d.id) as course_count
-    FROM departments d
-    ORDER BY d.name
-";
-$stmt = $db->query($query);
-$departments = $stmt->fetchAll(PDO::FETCH_ASSOC);
+// Fetch Teachers for Head selection
+$teachers_stmt = $db->query("SELECT id, full_name, user_id FROM users WHERE role = 'teacher' ORDER BY full_name");
+$teachers = $teachers_stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Fetch Departments
+$query = "SELECT d.*, u.full_name as head_name 
+          FROM departments d 
+          LEFT JOIN users u ON d.head_id = u.id 
+          ORDER BY d.name";
+$depts_stmt = $db->query($query);
+$departments = $depts_stmt->fetchAll(PDO::FETCH_ASSOC);
 
 ?>
 <!DOCTYPE html>
@@ -103,7 +87,7 @@ $departments = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="../style.css?v=3">
-    <link rel="stylesheet" href="users.css">
+    <link rel="stylesheet" href="users.css"> <!-- Reusing users.css for similar layout -->
     <title>Admin - Department Management</title>
 </head>
 
@@ -117,7 +101,6 @@ $departments = $stmt->fetchAll(PDO::FETCH_ASSOC);
         <main class="admin-users-main">
             <div class="page-header">
                 <h1>Department Management</h1>
-                <p>Manage organizational departments and their assignments.</p>
             </div>
 
             <?php if ($message): ?>
@@ -131,7 +114,6 @@ $departments = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 </div>
             <?php endif; ?>
 
-            <!-- Actions Bar -->
             <div class="actions-bar">
                 <div class="search-box">
                     <input type="text" id="dept-search" placeholder="Search departments...">
@@ -139,52 +121,40 @@ $departments = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 <button id="add-dept-btn" class="primary-btn">+ Add New Department</button>
             </div>
 
-            <!-- Departments Table -->
             <div class="table-container">
                 <table class="data-table">
                     <thead>
                         <tr>
+                            <th>ID</th>
                             <th>Department Name</th>
                             <th>Description</th>
-                            <th>Teachers</th>
-                            <th>Students</th>
-                            <th>Courses</th>
-                            <th>Status</th>
+                            <th>Department Head</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if (empty($departments)): ?>
                             <tr>
-                                <td colspan="7" style="text-align:center;">No departments found.</td>
+                                <td colspan="5" style="text-align:center;">No departments found.</td>
                             </tr>
                         <?php else: ?>
                             <?php foreach ($departments as $dept): ?>
                                 <tr>
+                                    <td><?php echo $dept['id']; ?></td>
                                     <td><strong><?php echo htmlspecialchars($dept['name']); ?></strong></td>
-                                    <td><?php echo htmlspecialchars($dept['description'] ?? '-'); ?></td>
-                                    <td><span class="status-badge active"><?php echo $dept['teacher_count']; ?></span></td>
-                                    <td><?php echo $dept['student_count']; ?></td>
-                                    <td><?php echo $dept['course_count']; ?></td>
-                                    <td><span class="status-badge <?php echo $dept['status']; ?>"><?php echo ucfirst($dept['status']); ?></span></td>
+                                    <td><?php echo htmlspecialchars($dept['description'] ?? ''); ?></td>
+                                    <td><?php echo htmlspecialchars($dept['head_name'] ?? 'Not Assigned'); ?></td>
                                     <td>
                                         <button class="action-btn edit-btn"
                                             data-id="<?php echo $dept['id']; ?>"
                                             data-name="<?php echo htmlspecialchars($dept['name']); ?>"
                                             data-description="<?php echo htmlspecialchars($dept['description'] ?? ''); ?>"
-                                            data-status="<?php echo $dept['status']; ?>">Edit</button>
-                                        <form method="POST" style="display:inline;" onsubmit="return confirm('Change status?')">
-                                            <input type="hidden" name="action" value="toggle_status">
+                                            data-head-id="<?php echo $dept['head_id']; ?>">Edit</button>
+                                        <form method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this department?');">
+                                            <input type="hidden" name="action" value="delete_dept">
                                             <input type="hidden" name="id" value="<?php echo $dept['id']; ?>">
-                                            <input type="hidden" name="current_status" value="<?php echo $dept['status']; ?>">
-                                            <button type="submit" class="action-btn <?php echo $dept['status'] == 'active' ? 'warning' : 'success'; ?>">
-                                                <?php echo $dept['status'] == 'active' ? 'Disable' : 'Enable'; ?>
-                                            </button>
+                                            <button type="submit" class="action-btn danger">Delete</button>
                                         </form>
-                                        <button class="action-btn danger delete-btn"
-                                            data-id="<?php echo $dept['id']; ?>"
-                                            data-name="<?php echo htmlspecialchars($dept['name']); ?>"
-                                            data-count="<?php echo $dept['teacher_count'] + $dept['student_count'] + $dept['course_count']; ?>">Delete</button>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -195,51 +165,33 @@ $departments = $stmt->fetchAll(PDO::FETCH_ASSOC);
         </main>
     </section>
 
-    <!-- Add/Edit Department Modal -->
+    <!-- Add/Edit Modal -->
     <div id="dept-modal" class="modal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
         <div class="modal-content" style="background: white; padding: 20px; border-radius: 8px; width: 500px; max-width: 90%;">
             <span class="close-modal" style="float: right; cursor: pointer; font-size: 24px;">&times;</span>
             <h2 id="modal-title">Add New Department</h2>
             <form id="dept-form" method="POST">
-                <input type="hidden" name="action" value="save_department">
+                <input type="hidden" name="action" value="save_dept">
                 <input type="hidden" name="id" id="form-dept-id">
-
                 <div class="form-group">
                     <label>Department Name</label>
-                    <input type="text" name="name" id="form-dept-name" required placeholder="e.g., Computer Science">
+                    <input type="text" name="name" id="form-name" required placeholder="e.g. Computer Science">
                 </div>
-
                 <div class="form-group">
                     <label>Description</label>
-                    <textarea name="description" id="form-dept-description" rows="3" placeholder="Brief description of the department"></textarea>
+                    <textarea name="description" id="form-description" rows="3" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;"></textarea>
                 </div>
-
                 <div class="form-group">
-                    <label>Status</label>
-                    <select name="status" id="form-dept-status">
-                        <option value="active">Active</option>
-                        <option value="inactive">Inactive</option>
+                    <label>Department Head (Teacher)</label>
+                    <select name="head_id" id="form-head-id">
+                        <option value="">Select Head</option>
+                        <?php foreach ($teachers as $t): ?>
+                            <option value="<?php echo $t['id']; ?>"><?php echo htmlspecialchars($t['full_name'] . ' (' . $t['user_id'] . ')'); ?></option>
+                        <?php endforeach; ?>
                     </select>
                 </div>
-
                 <div class="form-actions" style="margin-top: 20px;">
                     <button type="submit" class="primary-btn" style="width: 100%;">Save Department</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Delete Confirmation Modal -->
-    <div id="delete-modal" class="modal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
-        <div class="modal-content" style="background: white; padding: 20px; border-radius: 8px; width: 400px; max-width: 90%;">
-            <h2 style="color: #dc3545;">Confirm Delete</h2>
-            <p id="delete-message"></p>
-            <form id="delete-form" method="POST">
-                <input type="hidden" name="action" value="delete_department">
-                <input type="hidden" name="id" id="delete-dept-id">
-                <div class="form-actions" style="display: flex; gap: 10px; margin-top: 20px;">
-                    <button type="button" class="action-btn" onclick="document.getElementById('delete-modal').style.display='none'">Cancel</button>
-                    <button type="submit" class="action-btn danger" style="background: #dc3545; color: white;">Delete</button>
                 </div>
             </form>
         </div>
@@ -250,9 +202,8 @@ $departments = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const modal = document.getElementById('dept-modal');
-            const deleteModal = document.getElementById('delete-modal');
             const addBtn = document.getElementById('add-dept-btn');
-            const closeBtn = document.querySelector('.close-modal');
+            const closeModal = document.querySelector('.close-modal');
 
             addBtn.addEventListener('click', () => {
                 document.getElementById('modal-title').textContent = 'Add New Department';
@@ -261,41 +212,22 @@ $departments = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 modal.style.display = 'flex';
             });
 
-            closeBtn.addEventListener('click', () => modal.style.display = 'none');
+            closeModal.addEventListener('click', () => modal.style.display = 'none');
             window.addEventListener('click', (e) => {
                 if (e.target === modal) modal.style.display = 'none';
-                if (e.target === deleteModal) deleteModal.style.display = 'none';
             });
 
-            // Edit buttons
             document.querySelectorAll('.edit-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     document.getElementById('modal-title').textContent = 'Edit Department';
                     document.getElementById('form-dept-id').value = btn.dataset.id;
-                    document.getElementById('form-dept-name').value = btn.dataset.name;
-                    document.getElementById('form-dept-description').value = btn.dataset.description;
-                    document.getElementById('form-dept-status').value = btn.dataset.status;
+                    document.getElementById('form-name').value = btn.dataset.name;
+                    document.getElementById('form-description').value = btn.dataset.description;
+                    document.getElementById('form-head-id').value = btn.dataset.headId || '';
                     modal.style.display = 'flex';
                 });
             });
 
-            // Delete buttons
-            document.querySelectorAll('.delete-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    document.getElementById('delete-dept-id').value = btn.dataset.id;
-                    const count = parseInt(btn.dataset.count);
-                    if (count > 0) {
-                        document.getElementById('delete-message').innerHTML = 
-                            `<strong>${btn.dataset.name}</strong> has users or courses assigned. Are you sure you want to delete?`;
-                    } else {
-                        document.getElementById('delete-message').innerHTML = 
-                            `Are you sure you want to delete <strong>${btn.dataset.name}</strong>?`;
-                    }
-                    deleteModal.style.display = 'flex';
-                });
-            });
-
-            // Search filtering
             const searchInput = document.getElementById('dept-search');
             searchInput.addEventListener('input', function() {
                 const query = this.value.toLowerCase();

@@ -24,16 +24,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $role = $_POST['role'];
             $dept_id = !empty($_POST['department']) ? $_POST['department'] : null;
             $section_id = !empty($_POST['section']) ? $_POST['section'] : null;
+            $academic_year_id = !empty($_POST['academic_year']) ? $_POST['academic_year'] : null;
             $status = $_POST['status'] ?? 'active';
 
             if (!empty($user_id_pk)) {
                 // Update
-                $query = "UPDATE users SET full_name = :full_name, email = :email, department_id = :dept_id, section_id = :section_id, status = :status WHERE id = :id";
+                $query = "UPDATE users SET full_name = :full_name, email = :email, department_id = :dept_id, section_id = :section_id, current_academic_year_id = :academic_year_id, status = :status WHERE id = :id";
                 $stmt = $db->prepare($query);
                 $stmt->bindParam(':full_name', $full_name);
                 $stmt->bindParam(':email', $email);
                 $stmt->bindParam(':dept_id', $dept_id);
                 $stmt->bindParam(':section_id', $section_id);
+                $stmt->bindParam(':academic_year_id', $academic_year_id);
                 $stmt->bindParam(':status', $status);
                 $stmt->bindParam(':id', $user_id_pk);
 
@@ -54,8 +56,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $password_hash = password_hash('password123', PASSWORD_DEFAULT);
                 $username = $user_id_str; // Or maybe let them choose, but following requirement "student ID (username)"
 
-                $query = "INSERT INTO users (user_id, username, full_name, email, password_hash, role, department_id, section_id, status) 
-                          VALUES (:user_id_str, :username, :full_name, :email, :password_hash, :role, :dept_id, :section_id, :status)";
+                $query = "INSERT INTO users (user_id, username, full_name, email, password_hash, role, department_id, section_id, current_academic_year_id, status) 
+                          VALUES (:user_id_str, :username, :full_name, :email, :password_hash, :role, :dept_id, :section_id, :academic_year_id, :status)";
                 $stmt = $db->prepare($query);
                 $stmt->bindParam(':user_id_str', $user_id_str);
                 $stmt->bindParam(':username', $username);
@@ -65,6 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmt->bindParam(':role', $role);
                 $stmt->bindParam(':dept_id', $dept_id);
                 $stmt->bindParam(':section_id', $section_id);
+                $stmt->bindParam(':academic_year_id', $academic_year_id);
                 $stmt->bindParam(':status', $status);
 
                 if ($stmt->execute()) {
@@ -111,12 +114,17 @@ $departments = $stmt->fetchAll(PDO::FETCH_ASSOC);
 $stmt = $db->query("SELECT * FROM sections ORDER BY name");
 $sections = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+// Fetch Academic Years
+$stmt = $db->query("SELECT * FROM academic_years ORDER BY year_name DESC");
+$academic_years = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
 // Fetch Users (categorized)
 $students_stmt = $db->query("
-    SELECT u.*, d.name as dept_name, s.name as section_name 
+    SELECT u.*, d.name as dept_name, s.name as section_name, ay.year_name as academic_year_name 
     FROM users u 
     LEFT JOIN departments d ON u.department_id = d.id 
     LEFT JOIN sections s ON u.section_id = s.id 
+    LEFT JOIN academic_years ay ON u.current_academic_year_id = ay.id
     WHERE u.role = 'student'
 ");
 $students = $students_stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -195,6 +203,7 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
                                 <th>Email</th>
                                 <th>Department</th>
                                 <th>Section</th>
+                                <th>Academic Year</th>
                                 <th>Status</th>
                                 <th>Actions</th>
                             </tr>
@@ -202,7 +211,7 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
                         <tbody>
                             <?php if (empty($students)): ?>
                                 <tr>
-                                    <td colspan="7" style="text-align:center;">No students found.</td>
+                                    <td colspan="8" style="text-align:center;">No students found.</td>
                                 </tr>
                             <?php else: ?>
                                 <?php foreach ($students as $user): ?>
@@ -212,6 +221,7 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
                                         <td><?php echo htmlspecialchars($user['email']); ?></td>
                                         <td><?php echo htmlspecialchars($user['dept_name'] ?? '-'); ?></td>
                                         <td><?php echo htmlspecialchars($user['section_name'] ?? '-'); ?></td>
+                                        <td><?php echo htmlspecialchars($user['academic_year_name'] ?? '-'); ?></td>
                                         <td><span class="status-badge <?php echo $user['status']; ?>"><?php echo ucfirst($user['status']); ?></span></td>
                                         <td>
                                             <button class="action-btn edit-btn"
@@ -222,6 +232,7 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
                                                 data-role="<?php echo $user['role']; ?>"
                                                 data-dept="<?php echo $user['department_id']; ?>"
                                                 data-section="<?php echo $user['section_id']; ?>"
+                                                data-academic-year="<?php echo $user['current_academic_year_id']; ?>"
                                                 data-status="<?php echo $user['status']; ?>">Edit</button>
                                             <form method="POST" style="display:inline;">
                                                 <input type="hidden" name="action" value="toggle_status">
@@ -390,6 +401,15 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
                         <?php endforeach; ?>
                     </select>
                 </div>
+                <div class="form-group" id="academic-year-group">
+                    <label>Academic Year (For Students)</label>
+                    <select name="academic_year" id="form-academic-year">
+                        <option value="">Select Academic Year</option>
+                        <?php foreach ($academic_years as $ay): ?>
+                            <option value="<?php echo $ay['id']; ?>"><?php echo htmlspecialchars($ay['year_name']); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
                 <div class="form-group">
                     <label>Status</label>
                     <select name="status" id="form-status">
@@ -446,18 +466,20 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
             const closeModal = document.querySelector('.close-modal');
             const roleSelect = document.getElementById('form-role');
             const sectionGroup = document.getElementById('section-group');
+            const academicYearGroup = document.getElementById('academic-year-group');
 
-            function toggleSection(role) {
+            function toggleFields(role) {
                 sectionGroup.style.display = (role === 'student') ? 'block' : 'none';
+                academicYearGroup.style.display = (role === 'student') ? 'block' : 'none';
             }
 
-            roleSelect.addEventListener('change', () => toggleSection(roleSelect.value));
+            roleSelect.addEventListener('change', () => toggleFields(roleSelect.value));
 
             addUserBtn.addEventListener('click', () => {
                 document.getElementById('modal-title').textContent = 'Add New User';
                 document.getElementById('form-user-id-pk').value = '';
                 document.getElementById('user-form').reset();
-                toggleSection('student');
+                toggleFields('student');
                 modal.style.display = 'flex';
             });
 
@@ -478,8 +500,9 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
                     document.getElementById('form-role').value = btn.dataset.role;
                     document.getElementById('form-dept').value = btn.dataset.dept || '';
                     document.getElementById('form-section').value = btn.dataset.section || '';
+                    document.getElementById('form-academic-year').value = btn.dataset.academicYear || '';
                     document.getElementById('form-status').value = btn.dataset.status;
-                    toggleSection(btn.dataset.role);
+                    toggleFields(btn.dataset.role);
                     modal.style.display = 'flex';
                 });
             });

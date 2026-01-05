@@ -30,12 +30,12 @@ $active_acad_year = $db->query("SELECT year_name FROM academic_years WHERE statu
 
 // Recent activity
 $recent_evals = $db->query("
-    SELECT e.id, u_s.full_name as student_name, u_t.full_name as teacher_name, c.name as course_name, e.submitted_at
+    SELECT e.id, u_s.full_name as student_name, u_t.full_name as teacher_name, c.name as class_name, e.submitted_at
     FROM evaluations e
     JOIN users u_s ON e.student_id = u_s.id
     JOIN users u_t ON e.teacher_id = u_t.id
-    JOIN courses c ON e.course_id = c.id
-    WHERE e.is_submitted = 1
+    JOIN classes c ON e.class_id = c.id
+    WHERE e.status = 'submitted'
     ORDER BY e.submitted_at DESC
     LIMIT 5
 ")->fetchAll(PDO::FETCH_ASSOC);
@@ -268,7 +268,7 @@ $recent_evals = $db->query("
                             <tr>
                                 <th>Student</th>
                                 <th>Teacher</th>
-                                <th>Course</th>
+                                <th>Class</th>
                                 <th>Submitted</th>
                             </tr>
                         </thead>
@@ -277,7 +277,7 @@ $recent_evals = $db->query("
                                 <tr>
                                     <td><?php echo htmlspecialchars($eval['student_name']); ?></td>
                                     <td><?php echo htmlspecialchars($eval['teacher_name']); ?></td>
-                                    <td><?php echo htmlspecialchars($eval['course_name']); ?></td>
+                                    <td><?php echo htmlspecialchars($eval['class_name']); ?></td>
                                     <td><?php echo $eval['submitted_at'] ? date('M d, Y H:i', strtotime($eval['submitted_at'])) : '-'; ?></td>
                                 </tr>
                             <?php endforeach; ?>

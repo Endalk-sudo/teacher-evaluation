@@ -16,44 +16,45 @@ $stmt->execute();
 $student = $stmt->fetch(PDO::FETCH_ASSOC);
 
 // Get URL parameters
-$teacher_id = $_GET['teacher_id'] ?? null;
-$course_id = $_GET['course_id'] ?? null;
+$class_id = $_GET['class_id'] ?? null;
 
-if (!$teacher_id || !$course_id) {
-    header("Location: student.php");
+if (!$class_id) {
+    header("Location: my-teachers.php");
     exit();
 }
 
-// Get teacher and course information
-$teacher_query = "SELECT user_id, full_name FROM users WHERE id = :teacher_id AND role = 'teacher'";
+// Get class, teacher, and course information
+$class_query = "
+    SELECT cl.id, cl.name as class_name, u.user_id, u.full_name as teacher_name, u.email,
+           co.course_code, co.name as course_name, d.name as department_name
+    FROM classes cl
+    JOIN users u ON cl.teacher_id = u.id
+    JOIN courses co ON cl.course_id = co.id
+    JOIN departments d ON u.department_id = d.id
+    WHERE cl.id = :class_id AND cl.status = 'active'
+";
 
-$stmt = $db->prepare($teacher_query);
-$stmt->bindParam(':teacher_id', $teacher_id);
+$stmt = $db->prepare($class_query);
+$stmt->bindParam(':class_id', $class_id);
 $stmt->execute();
-$teacher = $stmt->fetch(PDO::FETCH_ASSOC);
+$class_info = $stmt->fetch(PDO::FETCH_ASSOC);
 
-$course_query = "SELECT course_code, name FROM courses WHERE id = :course_id";
-$stmt = $db->prepare($course_query);
-$stmt->bindParam(':course_id', $course_id);
-$stmt->execute();
-$course = $stmt->fetch(PDO::FETCH_ASSOC);
-
-if (!$teacher || !$course) {
-    header("Location: student.php");
+if (!$class_info) {
+    header("Location: my-teachers.php");
     exit();
 }
 
-// Check if student is enrolled in the course
+// Check if student is enrolled in the class
 $enrollment_check = "
-    SELECT se.id 
+    SELECT se.id
     FROM student_enrollments se
-    WHERE se.student_id = :student_id 
-    AND se.course_id = :course_id
+    WHERE se.student_id = :student_id
+    AND se.class_id = :class_id
     AND se.status = 'enrolled'
 ";
 $stmt = $db->prepare($enrollment_check);
 $stmt->bindParam(':student_id', $user_id);
-$stmt->bindParam(':course_id', $course_id);
+$stmt->bindParam(':class_id', $class_id);
 $stmt->execute();
 $is_enrolled = $stmt->fetch();
 
@@ -73,17 +74,15 @@ if (!$evaluation_period) {
 } else {
     // Check if evaluation already submitted
     $check_eval_query = "
-        SELECT id 
-        FROM evaluations 
-        WHERE student_id = :student_id 
-        AND teacher_id = :teacher_id 
-        AND course_id = :course_id 
+        SELECT id
+        FROM evaluations
+        WHERE student_id = :student_id
+        AND class_id = :class_id
         AND evaluation_period_id = :period_id
     ";
     $stmt = $db->prepare($check_eval_query);
     $stmt->bindParam(':student_id', $user_id);
-    $stmt->bindParam(':teacher_id', $teacher_id);
-    $stmt->bindParam(':course_id', $course_id);
+    $stmt->bindParam(':class_id', $class_id);
     $stmt->bindParam(':period_id', $evaluation_period['id']);
     $stmt->execute();
     $existing_eval = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -107,31 +106,24 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($evaluation_period)) {
 
         // Insert evaluation record
         $insert_eval_query = "
-            INSERT INTO evaluations 
-            (student_id, teacher_id, course_id, section_id, academic_year_id, evaluation_period_id, status) 
-            VALUES (:student_id, :teacher_id, :course_id, :section_id, :academic_year_id, :period_id, 'submitted')
+            INSERT INTO evaluations
+            (student_id, class_id, evaluation_period_id, is_submitted, submitted_at)
+            VALUES (:student_id, :class_id, :period_id, 1, NOW())
         ";
 
         $stmt = $db->prepare($insert_eval_query);
         $stmt->bindParam(':student_id', $user_id);
-        $stmt->bindParam(':teacher_id', $teacher_id);
-        $stmt->bindParam(':course_id', $course_id);
-        $stmt->bindParam(':section_id', $student['section_id']);
-
-        $academic_year_id = $student['academic_year_id'] ?? 1;
-        $stmt->bindParam(':academic_year_id', $academic_year_id);
-
-        $period_id = $evaluation_period['id'];
-        $stmt->bindParam(':period_id', $period_id);
+        $stmt->bindParam(':class_id', $class_id);
+        $stmt->bindParam(':period_id', $evaluation_period['id']);
         $stmt->execute();
 
         $evaluation_id = $db->lastInsertId();
 
         // Insert evaluation answers
         $insert_answer_query = "
-            INSERT INTO evaluation_answers 
-            (evaluation_id, criterion_id, rating_value) 
-            VALUES (:evaluation_id, :criterion_id, :rating_value)
+            INSERT INTO evaluation_answers
+            (evaluation_id, criterion_id, rating_value, is_na)
+            VALUES (:evaluation_id, :criterion_id, :rating_value, :is_na)
         ";
         $answer_stmt = $db->prepare($insert_answer_query);
 
@@ -140,9 +132,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($evaluation_period)) {
             $answer_value = $_POST[$answer_key] ?? null;
 
             if ($answer_value !== null) {
+                $rating_value = ($answer_value === 'na') ? null : (int)$answer_value;
+                $is_na = ($answer_value === 'na') ? 1 : 0;
                 $answer_stmt->bindValue(':evaluation_id', $evaluation_id);
                 $answer_stmt->bindValue(':criterion_id', $criterion['id']);
-                $answer_stmt->bindValue(':rating_value', $answer_value);
+                $answer_stmt->bindValue(':rating_value', $rating_value);
+                $answer_stmt->bindValue(':is_na', $is_na);
                 $answer_stmt->execute();
             }
         }
@@ -151,8 +146,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($evaluation_period)) {
         $additional_comments = trim($_POST['additional_comments'] ?? '');
         if (!empty($additional_comments)) {
             $update_comments_query = "
-                UPDATE evaluations 
-                SET additional_comments = :comments 
+                UPDATE evaluations
+                SET additional_comments = :comments
                 WHERE id = :evaluation_id
             ";
             $stmt = $db->prepare($update_comments_query);
@@ -208,11 +203,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($evaluation_period)) {
                     <div class="header-top">
                         <div class="teacher-mini-profile">
                             <div class="mini-avatar">
-                                <img src="<?php echo getAvatarUrl($teacher['profile_pic'] ?? null, $teacher['full_name']); ?>" alt="">
+                                <img src="<?php echo getAvatarUrl($class_info['profile_pic'] ?? null, $class_info['teacher_name']); ?>" alt="">
                             </div>
                             <div class="mini-details">
-                                <h3><?php echo htmlspecialchars($teacher['full_name']); ?></h3>
-                                <p><?php echo htmlspecialchars($course['course_code'] . ' - ' . $course['name']); ?></p>
+                                <h3><?php echo htmlspecialchars($class_info['teacher_name']); ?></h3>
+                                <p><?php echo htmlspecialchars($class_info['course_code'] . ' - ' . $class_info['course_name']); ?><br><?php echo htmlspecialchars($class_info['class_name']); ?></p>
                             </div>
                         </div>
                         <div class="anonymous-badge">
@@ -249,22 +244,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($evaluation_period)) {
                                     <h3><?php echo htmlspecialchars($criterion['title']); ?></h3>
                                     <p class="description"><?php echo htmlspecialchars($criterion['description']); ?></p>
 
-                                    <div class="rating-strip">
-                                        <?php for ($i = $criterion['rating_scale_min']; $i <= $criterion['rating_scale_max']; $i++): ?>
-                                            <label class="rating-item">
-                                                <input type="radio" name="criterion_<?php echo $criterion['id']; ?>" value="<?php echo $i; ?>" required>
-                                                <div class="rating-box">
-                                                    <span class="rating-num"><?php echo $i; ?></span>
-                                                    <span class="rating-text">
-                                                        <?php
-                                                        if ($i == $criterion['rating_scale_min']) echo "Poor";
-                                                        elseif ($i == $criterion['rating_scale_max']) echo "Excellent";
-                                                        else echo $i;
-                                                        ?>
-                                                    </span>
-                                                </div>
-                                            </label>
+                                    <div class="rating-stars">
+                                        <?php for ($i = 1; $i <= 5; $i++): ?>
+                                            <input type="radio" name="criterion_<?php echo $criterion['id']; ?>" value="<?php echo $i; ?>" id="star<?php echo $criterion['id']; ?>-<?php echo $i; ?>" required>
+                                            <label for="star<?php echo $criterion['id']; ?>-<?php echo $i; ?>" class="star">★</label>
                                         <?php endfor; ?>
+                                        <input type="radio" name="criterion_<?php echo $criterion['id']; ?>" value="na" id="na<?php echo $criterion['id']; ?>">
+                                        <label for="na<?php echo $criterion['id']; ?>" class="na-option">N/A</label>
                                     </div>
                                 </div>
                             </div>

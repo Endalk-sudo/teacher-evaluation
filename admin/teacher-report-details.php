@@ -32,7 +32,7 @@ $query = "
     FROM evaluation_answers ea
     JOIN evaluations e ON ea.evaluation_id = e.id
     JOIN evaluation_criteria ec ON ea.criterion_id = ec.id
-    WHERE e.teacher_id = :teacher_id
+    WHERE e.teacher_id = :teacher_id AND e.status = 'submitted'
 ";
 
 if ($course_id) {
@@ -48,7 +48,7 @@ $stmt->execute();
 $breakdown = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Fetch Comments
-$c_query = "SELECT additional_comments, submitted_at FROM evaluations WHERE teacher_id = :teacher_id AND additional_comments IS NOT NULL AND additional_comments != ''";
+$c_query = "SELECT additional_comments, submitted_at FROM evaluations WHERE teacher_id = :teacher_id AND status = 'submitted' AND additional_comments IS NOT NULL AND additional_comments != ''";
 if ($course_id) $c_query .= " AND course_id = :course_id";
 $c_query .= " ORDER BY submitted_at DESC";
 
@@ -121,7 +121,7 @@ $comments = $stmt->fetchAll(PDO::FETCH_ASSOC);
             </div>
 
             <div class="comments-section" style="margin-top: 40px;">
-                <h3>qualitative Feedback</h3>
+                <h3>Qualitative Feedback</h3>
                 <?php if (count($comments) > 0): ?>
                     <div style="display: grid; gap: 15px;">
                         <?php foreach ($comments as $c): ?>

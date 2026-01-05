@@ -15,27 +15,26 @@ $stmt->bindParam(':user_id', $user_id);
 $stmt->execute();
 $student = $stmt->fetch(PDO::FETCH_ASSOC);
 
-// Get student's enrolled courses and teachers
-$enrolled_courses_query = "
-    SELECT se.*, c.name as course_name, c.course_code, u.full_name as teacher_name, u.user_id as teacher_id, u.id as teacher_id_pk
-    FROM student_enrollments se
-    JOIN courses c ON se.course_id = c.id
-    JOIN teacher_assignments ta ON ta.course_id = c.id AND ta.section_id = se.section_id
-    JOIN users u ON ta.teacher_id = u.id
-    WHERE se.student_id = :student_id 
-    AND se.status = 'enrolled'
+// Get student's enrolled classes and teachers
+$enrolled_classes_query = "
+    SELECT ce.*, cl.name as class_name, c.name as course_name, c.course_code, u.full_name as teacher_name, u.user_id as teacher_id, u.id as teacher_id_pk, cl.id as class_id
+    FROM student_enrollments ce
+    JOIN classes cl ON ce.class_id = cl.id
+    JOIN courses c ON cl.course_id = c.id
+    JOIN users u ON cl.teacher_id = u.id
+    WHERE ce.student_id = :student_id
 ";
 
-$stmt = $db->prepare($enrolled_courses_query);
+$stmt = $db->prepare($enrolled_classes_query);
 $stmt->bindParam(':student_id', $user_id);
 $stmt->execute();
-$enrolled_courses = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$enrolled_classes = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Get already submitted evaluations to know which ones are pending
 $submitted_evals_query = "
-    SELECT e.course_id, e.teacher_id 
-    FROM evaluations e 
-    WHERE e.student_id = :student_id AND e.status = 'submitted'
+    SELECT e.class_id as class_id, e.teacher_id
+    FROM evaluations e
+    WHERE e.student_id = :student_id AND e.is_submitted = 1
 ";
 
 $stmt = $db->prepare($submitted_evals_query);
@@ -43,16 +42,16 @@ $stmt->bindParam(':student_id', $user_id);
 $stmt->execute();
 $submitted_evals = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// Create an array of submitted course-teacher pairs
+// Create an array of submitted class-teacher pairs
 $submitted_pairs = [];
 foreach ($submitted_evals as $eval) {
-    $submitted_pairs[] = $eval['course_id'] . '_' . $eval['teacher_id'];
+    $submitted_pairs[] = $eval['class_id'] . '_' . $eval['teacher_id'];
 }
 
-// Filter out already evaluated courses
+// Filter out already evaluated classes
 $pending_evaluations = [];
-foreach ($enrolled_courses as $course) {
-    $pair = $course['course_id'] . '_' . $course['teacher_id_pk'];
+foreach ($enrolled_classes as $course) {
+    $pair = $course['class_id'] . '_' . $course['teacher_id_pk'];
     if (!in_array($pair, $submitted_pairs)) {
         $pending_evaluations[] = $course;
     }
@@ -71,7 +70,7 @@ if ($active_period) {
 }
 
 // Progress calculation
-$total_to_evaluate = count($enrolled_courses);
+$total_to_evaluate = count($enrolled_classes);
 $completed_evals_count = count($submitted_evals);
 $progress_percent = $total_to_evaluate > 0 ? round(($completed_evals_count / $total_to_evaluate) * 100) : 0;
 ?>

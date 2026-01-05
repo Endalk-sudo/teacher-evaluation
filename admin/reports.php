@@ -29,15 +29,15 @@ if (!empty($filter_period)) {
 $where_sql = implode(' AND ', $where_clauses);
 
 // Fetch summary metrics
-$total_submitted = $db->query("SELECT COUNT(*) FROM evaluations WHERE is_submitted = 1")->fetchColumn();
-$total_pending = $db->query("SELECT COUNT(*) FROM evaluations WHERE is_submitted = 0")->fetchColumn();
+$total_submitted = $db->query("SELECT COUNT(*) FROM evaluations WHERE status = 'submitted'")->fetchColumn();
+$total_pending = $db->query("SELECT COUNT(*) FROM evaluations WHERE status = 'incomplete'")->fetchColumn();
 
 // Average rating calculation (only for submitted evaluations)
 $avg_query = "
     SELECT AVG(ea.rating_value) 
     FROM evaluation_answers ea
     JOIN evaluations e ON ea.evaluation_id = e.id
-    WHERE e.is_submitted = 1 AND ea.is_na = 0 AND ea.rating_value IS NOT NULL
+    WHERE e.status = 'submitted' AND ea.rating_value IS NOT NULL
 ";
 $avg_rating = $db->query($avg_query)->fetchColumn();
 
@@ -47,10 +47,10 @@ $participation = ($total_submitted + $total_pending > 0) ? round(($total_submitt
 $query = "
     SELECT u.id as teacher_id, u.full_name, d.name as dept_name,
            COUNT(DISTINCT e.id) as response_count,
-           AVG(CASE WHEN ea.is_na = 0 THEN ea.rating_value END) as avg_score
+           AVG(ea.rating_value) as avg_score
     FROM users u
     LEFT JOIN departments d ON u.department_id = d.id
-    LEFT JOIN evaluations e ON u.id = e.teacher_id AND e.is_submitted = 1
+    LEFT JOIN evaluations e ON u.id = e.teacher_id AND e.status = 'submitted'
     LEFT JOIN evaluation_answers ea ON e.id = ea.evaluation_id
     WHERE u.role = 'teacher' AND u.status = 'active'
     GROUP BY u.id, u.full_name, d.name

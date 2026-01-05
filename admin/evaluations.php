@@ -101,11 +101,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             
             // Generate evaluation assignments for all active classes
             $query = "
-                INSERT IGNORE INTO evaluations (student_id, class_id, teacher_id, course_id, academic_year_id, semester, evaluation_period_id)
-                SELECT se.student_id, se.class_id, c.teacher_id, se.course_id, se.academic_year_id, se.semester, :period_id
+                INSERT IGNORE INTO evaluations (student_id, teacher_id, course_id, section_id, academic_year_id, semester, evaluation_period_id)
+                SELECT se.student_id, ta.teacher_id, ta.course_id, ta.section_id, ta.academic_year_id, ta.semester, :period_id
                 FROM student_enrollments se
-                JOIN classes c ON se.class_id = c.id
-                WHERE se.status = 'enrolled' AND c.status = 'active'
+                JOIN teacher_assignments ta ON se.course_id = ta.course_id 
+                    AND se.section_id = ta.section_id 
+                    AND se.academic_year_id = ta.academic_year_id 
+                    AND se.semester = ta.semester
+                WHERE se.status = 'enrolled' AND ta.status = 'active'
             ";
             $stmt = $db->prepare($query);
             $stmt->bindParam(':period_id', $period_id);
@@ -124,7 +127,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $query = "
     SELECT ep.*, ay.year_name,
            (SELECT COUNT(*) FROM evaluations WHERE evaluation_period_id = ep.id) as eval_count,
-           (SELECT COUNT(*) FROM evaluations WHERE evaluation_period_id = ep.id AND is_submitted = 1) as submitted_count
+           (SELECT COUNT(*) FROM evaluations WHERE evaluation_period_id = ep.id AND status = 'submitted') as submitted_count
     FROM evaluation_periods ep
     JOIN academic_years ay ON ep.academic_year_id = ay.id
     ORDER BY ep.created_at DESC
@@ -138,12 +141,12 @@ $criteria = $db->query("SELECT * FROM evaluation_criteria WHERE status = 'active
 // Fetch Recent Assignments
 $recent_evals = $db->query("
     SELECT e.id, u_s.full_name as student_name, u_t.full_name as teacher_name, c.name as course_name, 
-           cl.name as class_name, e.is_submitted, e.submitted_at, ep.name as period_name
+           s.name as section_name, e.status as eval_status, e.submitted_at, ep.name as period_name
     FROM evaluations e
     JOIN users u_s ON e.student_id = u_s.id
     JOIN users u_t ON e.teacher_id = u_t.id
     JOIN courses c ON e.course_id = c.id
-    JOIN classes cl ON e.class_id = cl.id
+    JOIN sections s ON e.section_id = s.id
     JOIN evaluation_periods ep ON e.evaluation_period_id = ep.id
     ORDER BY e.created_at DESC
     LIMIT 20
@@ -334,11 +337,11 @@ $academic_years = $db->query("SELECT id, year_name FROM academic_years ORDER BY 
                                 <tr>
                                     <td><?php echo htmlspecialchars($a['student_name']); ?></td>
                                     <td><?php echo htmlspecialchars($a['teacher_name']); ?></td>
-                                    <td><?php echo htmlspecialchars($a['class_name']); ?></td>
+                                    <td><?php echo htmlspecialchars($a['course_name']); ?></td>
                                     <td><?php echo htmlspecialchars($a['period_name']); ?></td>
                                     <td>
-                                        <span class="status-badge <?php echo $a['is_submitted'] ? 'completed' : 'pending'; ?>">
-                                            <?php echo $a['is_submitted'] ? 'Submitted' : 'Pending'; ?>
+                                        <span class="status-badge <?php echo $a['eval_status'] === 'submitted' ? 'completed' : 'pending'; ?>">
+                                            <?php echo $a['eval_status'] === 'submitted' ? 'Submitted' : 'Pending'; ?>
                                         </span>
                                     </td>
                                     <td><?php echo $a['submitted_at'] ? date('M d, Y H:i', strtotime($a['submitted_at'])) : '-'; ?></td>

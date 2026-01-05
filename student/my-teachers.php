@@ -15,17 +15,19 @@ $stmt->bindParam(':user_id', $user_id);
 $stmt->execute();
 $student = $stmt->fetch(PDO::FETCH_ASSOC);
 
-// Get student's enrolled courses and teachers
+// Get student's enrolled classes and teachers
 $teachers_query = "
-    SELECT DISTINCT u.user_id, u.full_name, u.email, u.id as teacher_id_pk, c.name as course_name, c.course_code, d.name as department_name, u.profile_pic
+    SELECT DISTINCT u.user_id, u.full_name, u.email, u.id as teacher_id_pk, cl.name as class_name, cl.id as class_id,
+           co.name as course_name, co.course_code, d.name as department_name, u.profile_pic
     FROM student_enrollments se
-    JOIN courses c ON se.course_id = c.id
-    JOIN teacher_assignments ta ON ta.course_id = c.id AND ta.section_id = se.section_id
-    JOIN users u ON ta.teacher_id = u.id
+    JOIN classes cl ON se.class_id = cl.id
+    JOIN courses co ON cl.course_id = co.id
+    JOIN users u ON cl.teacher_id = u.id
     JOIN departments d ON u.department_id = d.id
-    WHERE se.student_id = :student_id 
+    WHERE se.student_id = :student_id
     AND se.status = 'enrolled'
     AND u.role = 'teacher'
+    AND cl.status = 'active'
 ";
 
 $stmt = $db->prepare($teachers_query);
@@ -45,17 +47,14 @@ if ($active_period) {
     $days_left = (int)$interval->format('%r%a');
 }
 
-// Re-fetch submitted evals with course_id for better matching
-$submitted_raw_query = "SELECT course_id, teacher_id FROM evaluations WHERE student_id = :student_id AND status = 'submitted'";
+// Re-fetch submitted evals with class_id for better matching
+$submitted_raw_query = "SELECT class_id FROM evaluations WHERE student_id = :student_id AND is_submitted = 1";
 $stmt = $db->prepare($submitted_raw_query);
 $stmt->bindParam(':student_id', $user_id);
 $stmt->execute();
 $submitted_raw = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-$submitted_pairs = [];
-foreach ($submitted_raw as $eval) {
-    $submitted_pairs[] = $eval['course_id'] . '_' . $eval['teacher_id'];
-}
+$submitted_classes = array_column($submitted_raw, 'class_id');
 ?>
 
 <!DOCTYPE html>
@@ -115,74 +114,46 @@ foreach ($submitted_raw as $eval) {
 
             <?php if (count($teachers) > 0): ?>
                 <div class="teachers-grid">
-                    <?php foreach ($teachers as $teacher):
-                        // Get courses for this specific teacher
-                        $course_query = "
-                            SELECT c.id as course_id, c.name, c.course_code
-                            FROM student_enrollments se
-                            JOIN courses c ON se.course_id = c.id
-                            JOIN teacher_assignments ta ON ta.course_id = c.id AND ta.section_id = se.section_id
-                            WHERE se.student_id = :student_id 
-                            AND ta.teacher_id = :teacher_id
-                            AND se.status = 'enrolled'
-                        ";
-                        $course_stmt = $db->prepare($course_query);
-                        $course_stmt->bindParam(':student_id', $user_id);
-                        $course_stmt->bindParam(':teacher_id', $teacher['teacher_id_pk']);
-                        $course_stmt->execute();
-                        $courses = $course_stmt->fetchAll(PDO::FETCH_ASSOC);
-
-                        $teacher_completed = 0;
-                        $teacher_total = count($courses);
-                        foreach ($courses as $c) {
-                            if (in_array($c['course_id'] . '_' . $teacher['teacher_id_pk'], $submitted_pairs)) {
-                                $teacher_completed++;
-                            }
-                        }
-                        $is_fully_evaluated = ($teacher_completed === $teacher_total && $teacher_total > 0);
+                    <?php foreach ($teachers as $class):
+                        $is_class_evaluated = in_array($class['class_id'], $submitted_classes);
                     ?>
-                        <div class="teacher-card" data-status="<?php echo $is_fully_evaluated ? 'completed' : 'pending'; ?>">
+                        <div class="teacher-card" data-status="<?php echo $is_class_evaluated ? 'completed' : 'pending'; ?>">
                             <div class="card-top">
                                 <div class="teacher-profile-section">
                                     <div class="teacher-avatar">
-                                        <img src="<?php echo getAvatarUrl($teacher['profile_pic'], $teacher['full_name']); ?>" alt="">
+                                        <img src="<?php echo getAvatarUrl($class['profile_pic'], $class['full_name']); ?>" alt="">
                                     </div>
                                     <div class="teacher-basic-info">
-                                        <h3><?php echo htmlspecialchars($teacher['full_name']); ?></h3>
-                                        <span class="dept-tag"><?php echo htmlspecialchars($teacher['department_name']); ?></span>
+                                        <h3><?php echo htmlspecialchars($class['full_name']); ?></h3>
+                                        <span class="dept-tag"><?php echo htmlspecialchars($class['department_name']); ?></span>
                                     </div>
                                 </div>
-                                <div class="completion-stat <?php echo $is_fully_evaluated ? 'full' : ''; ?>">
-                                    <span class="stat-num"><?php echo $teacher_completed; ?>/<?php echo $teacher_total; ?></span>
+                                <div class="completion-stat <?php echo $is_class_evaluated ? 'full' : ''; ?>">
+                                    <span class="stat-num"><?php echo $is_class_evaluated ? '1/1' : '0/1'; ?></span>
                                     <span class="stat-label">Evaluated</span>
                                 </div>
                             </div>
 
                             <div class="teacher-courses-section">
-                                <h4>Assigned Courses</h4>
+                                <h4>Class Details</h4>
                                 <div class="course-list">
-                                    <?php foreach ($courses as $course):
-                                        $course_pair = $course['course_id'] . '_' . $teacher['teacher_id_pk'];
-                                        $is_course_evaluated = in_array($course_pair, $submitted_pairs);
-                                    ?>
-                                        <div class="course-row <?php echo $is_course_evaluated ? 'done' : ''; ?>">
-                                            <div class="course-info">
-                                                <span class="c-code"><?php echo htmlspecialchars($course['course_code']); ?></span>
-                                                <span class="c-name"><?php echo htmlspecialchars($course['name']); ?></span>
-                                            </div>
-                                            <?php if ($is_course_evaluated): ?>
-                                                <span class="eval-status-done">✓ Done</span>
-                                            <?php else: ?>
-                                                <a href="evaluation-page.php?course_id=<?php echo $course['course_id']; ?>&teacher_id=<?php echo $teacher['teacher_id_pk']; ?>" class="eval-now-btn">Evaluate</a>
-                                            <?php endif; ?>
+                                    <div class="course-row <?php echo $is_class_evaluated ? 'done' : ''; ?>">
+                                        <div class="course-info">
+                                            <span class="c-code"><?php echo htmlspecialchars($class['course_code']); ?></span>
+                                            <span class="c-name"><?php echo htmlspecialchars($class['class_name']); ?> - <?php echo htmlspecialchars($class['course_name']); ?></span>
                                         </div>
-                                    <?php endforeach; ?>
+                                        <?php if ($is_class_evaluated): ?>
+                                            <span class="eval-status-done">✓ Done</span>
+                                        <?php else: ?>
+                                            <a href="evaluation-page.php?class_id=<?php echo $class['class_id']; ?>" class="eval-now-btn">Evaluate</a>
+                                        <?php endif; ?>
+                                    </div>
                                 </div>
                             </div>
 
                             <div class="card-footer">
                                 <div class="teacher-contact">
-                                    <span class="contact-email"><?php echo htmlspecialchars($teacher['email']); ?></span>
+                                    <span class="contact-email"><?php echo htmlspecialchars($class['email']); ?></span>
                                 </div>
                             </div>
                         </div>
