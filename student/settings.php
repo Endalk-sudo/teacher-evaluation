@@ -132,6 +132,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['change_password'])) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="../style.css?v=7">
     <link rel="stylesheet" href="settings.css?v=7">
+    <link rel="stylesheet" href="../includes/form-validator.css">
     <title>Settings - Teacher Evaluation System</title>
 </head>
 
@@ -180,7 +181,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['change_password'])) {
             <div class="settings-container">
                 <div class="profile-section">
                     <h2>Profile Information</h2>
-                    <form method="POST" action="">
+                    <form id="profile-form" method="POST" action="">
                         <div class="form-group">
                             <label for="user_id">User ID:</label>
                             <input type="text" id="user_id" value="<?php echo htmlspecialchars($student['user_id']); ?>" readonly>
@@ -220,7 +221,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['change_password'])) {
 
                 <div class="password-section">
                     <h2>Change Password</h2>
-                    <form method="POST" action="">
+                    <form id="password-form" method="POST" action="">
                         <div class="form-group">
                             <label for="current_password">Current Password:</label>
                             <input type="password" id="current_password" name="current_password" required>
@@ -258,6 +259,51 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['change_password'])) {
         <p>Teacher Evaluation System &copy; <?php echo date('Y'); ?> - All Rights Reserved</p>
     </footer>
 
+    <script src="../includes/form-validator.js"></script>
+    <script>
+        new FormValidator('#profile-form', {
+            full_name: [{
+                type: 'required',
+                message: 'Full name is required'
+            }],
+            email: [{
+                    type: 'required',
+                    message: 'Email is required'
+                },
+                {
+                    type: 'email',
+                    message: 'Please enter a valid email'
+                }
+            ]
+        });
+
+        new FormValidator('#password-form', {
+            current_password: [{
+                type: 'required',
+                message: 'Current password is required'
+            }],
+            new_password: [{
+                    type: 'required',
+                    message: 'New password is required'
+                },
+                {
+                    type: 'minLength',
+                    value: 6,
+                    message: 'Password must be at least 6 characters'
+                }
+            ],
+            confirm_password: [{
+                    type: 'required',
+                    message: 'Please confirm your password'
+                },
+                {
+                    type: 'match',
+                    value: 'new_password',
+                    message: 'Passwords do not match'
+                }
+            ]
+        });
+    </script>
 </body>
 
 </html>

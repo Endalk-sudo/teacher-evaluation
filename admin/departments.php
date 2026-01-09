@@ -88,6 +88,7 @@ $departments = $depts_stmt->fetchAll(PDO::FETCH_ASSOC);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="../style.css?v=3">
     <link rel="stylesheet" href="users.css"> <!-- Reusing users.css for similar layout -->
+    <link rel="stylesheet" href="../includes/form-validator.css">
     <title>Admin - Department Management</title>
 </head>
 
@@ -199,8 +200,17 @@ $departments = $depts_stmt->fetchAll(PDO::FETCH_ASSOC);
 
     <?php include '../includes/footer.php'; ?>
 
+    <script src="../includes/form-validator.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            // Initialize form validation
+            new FormValidator('#dept-form', {
+                name: [{
+                    type: 'required',
+                    message: 'Department name is required'
+                }]
+            });
+
             const modal = document.getElementById('dept-modal');
             const addBtn = document.getElementById('add-dept-btn');
             const closeModal = document.querySelector('.close-modal');

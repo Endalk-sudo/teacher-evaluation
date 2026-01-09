@@ -1,0 +1,72 @@
+/* Form Validator Styles - Inline Error Messages */
+
+/* Input error state */
+.input-error {
+    border-color: #dc3545 !important;
+    box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.15) !important;
+}
+
+.input-error:focus {
+    border-color: #dc3545 !important;
+    box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.25) !important;
+}
+
+/* Error message below input */
+.validation-error {
+    display: block;
+    color: #dc3545;
+    font-size: 0.85rem;
+    margin-top: 6px;
+    padding-left: 2px;
+    animation: slideDown 0.2s ease-out;
+}
+
+/* Animated appearance */
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Error icon before message (optional) */
+.validation-error::before {
+    content: '⚠ ';
+    font-size: 0.8em;
+}
+
+/* Success state (when valid) */
+.input-valid {
+    border-color: #28a745 !important;
+}
+
+/* Form group styling adjustments */
+.form-group .validation-error,
+.input-field .validation-error {
+    margin-bottom: 0;
+}
+
+/* Select dropdown error state */
+select.input-error {
+    border-color: #dc3545 !important;
+}
+
+/* Textarea error state */
+textarea.input-error {
+    border-color: #dc3545 !important;
+}
+
+/* Password container adjustments */
+.password-container + .validation-error {
+    margin-top: 6px;
+}
+
+/* Modal form adjustments */
+.modal .validation-error {
+    position: relative;
+    margin-bottom: 0;
+}

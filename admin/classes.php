@@ -104,6 +104,7 @@ $classes = $db->query($query)->fetchAll(PDO::FETCH_ASSOC);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="../style.css?v=3">
     <link rel="stylesheet" href="users.css">
+    <link rel="stylesheet" href="../includes/form-validator.css">
     <title>Admin - Class Management</title>
 </head>
 
@@ -285,6 +286,23 @@ $classes = $db->query($query)->fetchAll(PDO::FETCH_ASSOC);
                     modal.style.display = 'flex';
                 });
             });
+        });
+    </script>
+    <script src="../includes/form-validator.js"></script>
+    <script>
+        new FormValidator('#class-form', {
+            teacher_id: [{
+                type: 'required',
+                message: 'Please select a teacher'
+            }],
+            course_id: [{
+                type: 'required',
+                message: 'Please select a course'
+            }],
+            section_id: [{
+                type: 'required',
+                message: 'Please select a section'
+            }]
         });
     </script>
 </body>

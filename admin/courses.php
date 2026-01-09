@@ -46,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (empty($course_code)) {
                     $course_code = 'CRS-' . strtoupper(substr($course_name, 0, 3)) . rand(100, 999);
                 }
-                
+
                 // Check for duplicate code
                 $stmt = $db->prepare("SELECT COUNT(*) FROM courses WHERE course_code = :code");
                 $stmt->bindParam(':code', $course_code);
@@ -122,6 +122,7 @@ $departments = $db->query("SELECT id, name FROM departments WHERE status = 'acti
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="../style.css?v=3">
     <link rel="stylesheet" href="users.css">
+    <link rel="stylesheet" href="../includes/form-validator.css">
     <title>Admin - Course Management</title>
 </head>
 
@@ -333,10 +334,10 @@ $departments = $db->query("SELECT id, name FROM departments WHERE status = 'acti
                     document.getElementById('delete-course-id').value = btn.dataset.id;
                     const count = parseInt(btn.dataset.count);
                     if (count > 0) {
-                        document.getElementById('delete-message').innerHTML = 
+                        document.getElementById('delete-message').innerHTML =
                             `<strong>${btn.dataset.name}</strong> has ${count} class(es). Delete anyway?`;
                     } else {
-                        document.getElementById('delete-message').innerHTML = 
+                        document.getElementById('delete-message').innerHTML =
                             `Are you sure you want to delete <strong>${btn.dataset.name}</strong>?`;
                     }
                     deleteModal.style.display = 'flex';
@@ -352,6 +353,19 @@ $departments = $db->query("SELECT id, name FROM departments WHERE status = 'acti
                     tr.style.display = text.includes(query) ? '' : 'none';
                 });
             });
+        });
+    </script>
+    <script src="../includes/form-validator.js"></script>
+    <script>
+        new FormValidator('#course-form', {
+            course_code: [{
+                type: 'required',
+                message: 'Course code is required'
+            }],
+            name: [{
+                type: 'required',
+                message: 'Course name is required'
+            }]
         });
     </script>
 </body>

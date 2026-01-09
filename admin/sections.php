@@ -78,6 +78,7 @@ $sections = $sections_stmt->fetchAll(PDO::FETCH_ASSOC);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="../style.css?v=3">
     <link rel="stylesheet" href="users.css">
+    <link rel="stylesheet" href="../includes/form-validator.css">
     <title>Admin - Section Management</title>
 </head>
 
@@ -229,6 +230,19 @@ $sections = $sections_stmt->fetchAll(PDO::FETCH_ASSOC);
                     modal.style.display = 'flex';
                 });
             });
+        });
+    </script>
+    <script src="../includes/form-validator.js"></script>
+    <script>
+        new FormValidator('#section-form', {
+            department_id: [{
+                type: 'required',
+                message: 'Please select a department'
+            }],
+            name: [{
+                type: 'required',
+                message: 'Section name is required'
+            }]
         });
     </script>
 </body>

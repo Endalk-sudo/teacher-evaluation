@@ -151,6 +151,7 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="../style.css?v=3">
     <link rel="stylesheet" href="users.css">
+    <link rel="stylesheet" href="../includes/form-validator.css">
     <title>Admin - User Management</title>
 </head>
 
@@ -533,6 +534,38 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
             window.addEventListener('click', (e) => {
                 if (e.target === resetModal) resetModal.style.display = 'none';
             });
+        });
+    </script>
+    <script src="../includes/form-validator.js"></script>
+    <script>
+        // Initialize form validation
+        new FormValidator('#user-form', {
+            full_name: [{
+                type: 'required',
+                message: 'Full name is required'
+            }],
+            email: [{
+                    type: 'required',
+                    message: 'Email is required'
+                },
+                {
+                    type: 'email',
+                    message: 'Please enter a valid email address'
+                }
+            ]
+        });
+
+        new FormValidator('#reset-form', {
+            password: [{
+                    type: 'required',
+                    message: 'Password is required'
+                },
+                {
+                    type: 'minLength',
+                    value: 6,
+                    message: 'Password must be at least 6 characters'
+                }
+            ]
         });
     </script>
 </body>

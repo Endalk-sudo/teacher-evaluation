@@ -256,6 +256,7 @@ $recent_evals = $db->query("
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="../style.css?v=3">
     <link rel="stylesheet" href="evaluations.css">
+    <link rel="stylesheet" href="../includes/form-validator.css">
     <title>Admin - Evaluations Management</title>
 </head>
 
@@ -735,6 +736,44 @@ $recent_evals = $db->query("
                 if (e.target === deleteCriteriaModal) deleteCriteriaModal.style.display = 'none';
             });
         });
+    </script>
+    <script src="../includes/form-validator.js"></script>
+    <script>
+        // Validation for period creation form (in modal)
+        const createPeriodForm = document.querySelector('#create-period-modal form');
+        if (createPeriodForm) {
+            createPeriodForm.id = 'create-period-form';
+            new FormValidator('#create-period-form', {
+                name: [{
+                    type: 'required',
+                    message: 'Period name is required'
+                }],
+                start_date: [{
+                    type: 'required',
+                    message: 'Start date is required'
+                }],
+                end_date: [{
+                    type: 'required',
+                    message: 'End date is required'
+                }]
+            });
+        }
+
+        // Validation for add criteria form (in modal)
+        const addCriteriaForm = document.querySelector('#add-criteria-modal form');
+        if (addCriteriaForm) {
+            addCriteriaForm.id = 'add-criteria-form';
+            new FormValidator('#add-criteria-form', {
+                title: [{
+                    type: 'required',
+                    message: 'Criteria title is required'
+                }],
+                description: [{
+                    type: 'required',
+                    message: 'Description is required'
+                }]
+            });
+        }
     </script>
 </body>
 
