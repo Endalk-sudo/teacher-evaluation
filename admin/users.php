@@ -22,6 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $full_name = $_POST['full_name'];
             $email = $_POST['email'];
             $role = $_POST['role'];
+            $password = $_POST['password'] ?? ''; // Custom password
             $dept_id = !empty($_POST['department']) ? $_POST['department'] : null;
             $section_id = !empty($_POST['section']) ? $_POST['section'] : null;
             $academic_year_id = !empty($_POST['academic_year']) ? $_POST['academic_year'] : null;
@@ -52,8 +53,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $user_id_str = $prefix . '-' . rand(1000, 9999);
                 }
 
-                // Default password is 'password123'
-                $password_hash = password_hash('password123', PASSWORD_DEFAULT);
+                // Use custom password if provided, otherwise default to 'password123'
+                $password_to_use = !empty($password) ? $password : 'password123';
+                $password_hash = password_hash($password_to_use, PASSWORD_DEFAULT);
                 $username = $user_id_str; // Or maybe let them choose, but following requirement "student ID (username)"
 
                 $query = "INSERT INTO users (user_id, username, full_name, email, password_hash, role, department_id, section_id, academic_year_id, status)
@@ -70,10 +72,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmt->bindParam(':academic_year_id', $academic_year_id);
                 $stmt->bindParam(':status', $status);
 
-                if ($stmt->execute()) {
-                    $message = "User created successfully! Default password is 'password123'.";
-                } else {
-                    $error = "Error creating user. (Maybe duplicate email/ID?)";
+                try {
+                    if ($stmt->execute()) {
+                        if (!empty($password)) {
+                            $message = "User created successfully! Password: '" . htmlspecialchars($password_to_use) . "'";
+                        } else {
+                            $message = "User created successfully! Default password is 'password123'.";
+                        }
+                    }
+                } catch (PDOException $e) {
+                    if ($e->getCode() == 23000) {
+                        if (strpos($e->getMessage(), "key 'users.user_id'") !== false) {
+                            $error = "Error: User ID '$user_id_str' already exists. Please choose a different one.";
+                        } elseif (strpos($e->getMessage(), "key 'email'") !== false || strpos($e->getMessage(), "key 'users.email'") !== false) {
+                            $error = "Error: Email '$email' is already registered.";
+                        } else {
+                            $error = "Error: Duplicate entry found. User ID '$user_id_str' or Email '$email' may already exist.";
+                        }
+                    } else {
+                        $error = "Database Error: " . $e->getMessage();
+                    }
                 }
             }
         } elseif ($action === 'toggle_status') {
@@ -100,6 +118,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $message = "Password has been reset successfully.";
                 } else {
                     $error = "Error resetting password.";
+                }
+            }
+        } elseif ($action === 'delete_user') {
+            $id = $_POST['id'];
+
+            // Check if user has dependencies (e.g. classes, evaluations) before deleting
+            // For now, simpler check or cascades might be handled by DB, but let's try a safe delete
+            try {
+                $stmt = $db->prepare("DELETE FROM users WHERE id = :id");
+                $stmt->bindParam(':id', $id);
+                if ($stmt->execute()) {
+                    $message = "User deleted successfully.";
+                } else {
+                    $error = "Error deleting user.";
+                }
+            } catch (PDOException $e) {
+                // Determine if it's a constraint violation
+                if ($e->getCode() == 23000) {
+                    $error = "Cannot delete user. They might have assigned classes or submitted evaluations. Try deactivating them instead.";
+                } else {
+                    $error = "Database Error: " . $e->getMessage();
                 }
             }
         }
@@ -247,6 +286,11 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
                                                 data-id="<?php echo $user['id']; ?>"
                                                 data-name="<?php echo $user['full_name']; ?>"
                                                 style="background-color: #6f42c1; color: white;">Reset Pwd</button>
+                                            <form method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this user? This action cannot be undone.');">
+                                                <input type="hidden" name="action" value="delete_user">
+                                                <input type="hidden" name="id" value="<?php echo $user['id']; ?>">
+                                                <button type="submit" class="action-btn" style="background-color: #dc3545; color: white;">Delete</button>
+                                            </form>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -304,6 +348,11 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
                                                 data-id="<?php echo $user['id']; ?>"
                                                 data-name="<?php echo $user['full_name']; ?>"
                                                 style="background-color: #6f42c1; color: white;">Reset Pwd</button>
+                                            <form method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this user? This action cannot be undone.');">
+                                                <input type="hidden" name="action" value="delete_user">
+                                                <input type="hidden" name="id" value="<?php echo $user['id']; ?>">
+                                                <button type="submit" class="action-btn" style="background-color: #dc3545; color: white;">Delete</button>
+                                            </form>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -345,6 +394,11 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
                                             data-id="<?php echo $user['id']; ?>"
                                             data-name="<?php echo $user['full_name']; ?>"
                                             style="background-color: #6f42c1; color: white;">Reset Pwd</button>
+                                        <form method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this user? This action cannot be undone.');">
+                                            <input type="hidden" name="action" value="delete_user">
+                                            <input type="hidden" name="id" value="<?php echo $user['id']; ?>">
+                                            <button type="submit" class="action-btn" style="background-color: #dc3545; color: white;">Delete</button>
+                                        </form>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -383,6 +437,10 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
                 <div class="form-group">
                     <label>Email Address</label>
                     <input type="email" name="email" id="form-email" required placeholder="e.g. john@example.com">
+                </div>
+                <div class="form-group" id="password-group">
+                    <label>Password <small>(Leave empty for default: password123)</small></label>
+                    <input type="password" name="password" id="form-password" placeholder="Enter password or leave empty" minlength="6">
                 </div>
                 <div class="form-group">
                     <label>Department</label>

@@ -74,6 +74,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $error = "Error enrolling students.";
             }
+        } elseif ($action === 'enroll_selected') {
+            // Selective enrollment - enroll only selected students
+            $assignment_id = $_POST['assignment_id'];
+            $student_ids = $_POST['student_ids'] ?? [];
+
+            if (empty($student_ids)) {
+                $error = "No students selected for enrollment.";
+            } else {
+                $enrolled = 0;
+                $stmt = $db->prepare("INSERT IGNORE INTO student_enrollments (student_id, class_id) VALUES (:student_id, :class_id)");
+                foreach ($student_ids as $sid) {
+                    $stmt->bindParam(':student_id', $sid);
+                    $stmt->bindParam(':class_id', $assignment_id);
+                    if ($stmt->execute()) $enrolled += $stmt->rowCount();
+                }
+                $message = "Successfully enrolled $enrolled students.";
+            }
+        } elseif ($action === 'unenroll_student') {
+            // Unenroll a single student from a class
+            $assignment_id = $_POST['assignment_id'];
+            $student_id = $_POST['student_id'];
+
+            $stmt = $db->prepare("DELETE FROM student_enrollments WHERE student_id = :student_id AND class_id = :class_id");
+            $stmt->bindParam(':student_id', $student_id);
+            $stmt->bindParam(':class_id', $assignment_id);
+
+            if ($stmt->execute()) {
+                $message = "Student unenrolled successfully.";
+            } else {
+                $error = "Error unenrolling student.";
+            }
         }
     }
 }
@@ -168,14 +199,12 @@ $classes = $db->query($query)->fetchAll(PDO::FETCH_ASSOC);
                                     <td><?php echo $cls['semester']; ?></td>
                                     <td>
                                         <span class="status-badge active"><?php echo $cls['student_count']; ?> Enrolled</span>
-                                        <form method="POST" style="display:inline; margin-left: 5px;">
-                                            <input type="hidden" name="action" value="enroll_students">
-                                            <input type="hidden" name="assignment_id" value="<?php echo $cls['id']; ?>">
-                                            <input type="hidden" name="section_id" value="<?php echo $cls['section_id']; ?>">
-                                            <input type="hidden" name="course_id" value="<?php echo $cls['course_id']; ?>">
-                                            <input type="hidden" name="semester" value="<?php echo $cls['semester']; ?>">
-                                            <button type="submit" class="action-btn" style="padding: 2px 5px; font-size: 11px;" title="Enroll all students from this section">Enroll All</button>
-                                        </form>
+                                        <button class="action-btn manage-enrollment-btn" style="padding: 2px 8px; font-size: 11px; margin-left: 5px;"
+                                            data-id="<?php echo $cls['id']; ?>"
+                                            data-course="<?php echo htmlspecialchars($cls['course_name']); ?>"
+                                            data-section-id="<?php echo $cls['section_id']; ?>"
+                                            data-section="<?php echo htmlspecialchars($cls['section_name']); ?>"
+                                            title="Manage student enrollment">Manage</button>
                                     </td>
                                     <td>
                                         <button class="action-btn edit-btn"
@@ -255,13 +284,43 @@ $classes = $db->query($query)->fetchAll(PDO::FETCH_ASSOC);
         </div>
     </div>
 
+    <!-- Enrollment Management Modal -->
+    <div id="enrollment-modal" class="modal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
+        <div class="modal-content" style="background: white; padding: 20px; border-radius: 8px; width: 600px; max-width: 95%; max-height: 80vh; overflow-y: auto;">
+            <span class="close-enrollment-modal" style="float: right; cursor: pointer; font-size: 24px;">&times;</span>
+            <h2 id="enrollment-modal-title">Manage Enrollment</h2>
+            <p id="enrollment-modal-subtitle" style="color: #666; margin-bottom: 15px;"></p>
+
+            <form id="enrollment-form" method="POST">
+                <input type="hidden" name="action" value="enroll_selected">
+                <input type="hidden" name="assignment_id" id="enroll-class-id">
+
+                <div style="margin-bottom: 15px; display: flex; gap: 10px;">
+                    <button type="button" id="select-all-btn" class="action-btn" style="padding: 5px 10px;">Select All</button>
+                    <button type="button" id="enroll-all-section-btn" class="action-btn" style="padding: 5px 10px; background: #28a745; color: white;">Enroll All from Section</button>
+                </div>
+
+                <div id="students-list" style="border: 1px solid #ddd; border-radius: 8px; max-height: 300px; overflow-y: auto;">
+                    <p style="padding: 20px; text-align: center; color: #666;">Loading students...</p>
+                </div>
+
+                <div class="form-actions" style="margin-top: 20px; display: flex; gap: 10px;">
+                    <button type="submit" class="primary-btn" style="flex: 1;">Enroll Selected</button>
+                    <button type="button" class="action-btn" onclick="document.getElementById('enrollment-modal').style.display='none'" style="flex: 1;">Close</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <?php include '../includes/footer.php'; ?>
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const modal = document.getElementById('class-modal');
+            const enrollmentModal = document.getElementById('enrollment-modal');
             const addBtn = document.getElementById('add-class-btn');
             const closeBtn = document.querySelector('.close-modal');
+            const closeEnrollmentBtn = document.querySelector('.close-enrollment-modal');
 
             addBtn.addEventListener('click', () => {
                 document.getElementById('modal-title').textContent = 'Assign New Class';
@@ -271,8 +330,11 @@ $classes = $db->query($query)->fetchAll(PDO::FETCH_ASSOC);
             });
 
             closeBtn.addEventListener('click', () => modal.style.display = 'none');
+            closeEnrollmentBtn.addEventListener('click', () => enrollmentModal.style.display = 'none');
+
             window.addEventListener('click', (e) => {
                 if (e.target === modal) modal.style.display = 'none';
+                if (e.target === enrollmentModal) enrollmentModal.style.display = 'none';
             });
 
             document.querySelectorAll('.edit-btn').forEach(btn => {
@@ -286,7 +348,107 @@ $classes = $db->query($query)->fetchAll(PDO::FETCH_ASSOC);
                     modal.style.display = 'flex';
                 });
             });
+
+            // Manage Enrollment buttons
+            document.querySelectorAll('.manage-enrollment-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const classId = this.dataset.id;
+                    const sectionId = this.dataset.sectionId;
+                    const courseName = this.dataset.course;
+                    const sectionName = this.dataset.section;
+
+                    document.getElementById('enroll-class-id').value = classId;
+                    document.getElementById('enrollment-modal-title').textContent = 'Manage Enrollment';
+                    document.getElementById('enrollment-modal-subtitle').textContent = courseName + ' - ' + sectionName;
+
+                    // Fetch students via AJAX
+                    fetchStudents(classId, sectionId);
+                    enrollmentModal.style.display = 'flex';
+
+                    // Store section_id for "Enroll All" button
+                    document.getElementById('enroll-all-section-btn').dataset.sectionId = sectionId;
+                    document.getElementById('enroll-all-section-btn').dataset.classId = classId;
+                });
+            });
+
+            // Select All button
+            document.getElementById('select-all-btn').addEventListener('click', function() {
+                const checkboxes = document.querySelectorAll('#students-list input[type="checkbox"]:not(:checked)');
+                checkboxes.forEach(cb => cb.checked = true);
+            });
+
+            // Enroll All from Section button
+            document.getElementById('enroll-all-section-btn').addEventListener('click', function() {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.innerHTML = `
+                    <input type="hidden" name="action" value="enroll_students">
+                    <input type="hidden" name="assignment_id" value="${this.dataset.classId}">
+                    <input type="hidden" name="section_id" value="${this.dataset.sectionId}">
+                `;
+                document.body.appendChild(form);
+                form.submit();
+            });
         });
+
+        function fetchStudents(classId, sectionId) {
+            const listContainer = document.getElementById('students-list');
+            listContainer.innerHTML = '<p style="padding: 20px; text-align: center; color: #666;">Loading students...</p>';
+
+            // Fetch students from section and their enrollment status
+            fetch(`get_students.php?class_id=${classId}&section_id=${sectionId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.students.length === 0) {
+                        listContainer.innerHTML = '<p style="padding: 20px; text-align: center; color: #666;">No students in this section.</p>';
+                        return;
+                    }
+
+                    let html = '<table style="width: 100%; border-collapse: collapse;">';
+                    html += '<thead><tr style="background: #f1f5f9;"><th style="padding: 10px; text-align: left;">Select</th><th style="padding: 10px; text-align: left;">ID</th><th style="padding: 10px; text-align: left;">Name</th><th style="padding: 10px; text-align: left;">Status</th></tr></thead><tbody>';
+
+                    data.students.forEach(student => {
+                        const isEnrolled = student.enrolled;
+                        const statusBadge = isEnrolled ?
+                            '<span style="background: #d4edda; color: #155724; padding: 2px 8px; border-radius: 4px; font-size: 11px;">Enrolled</span>' :
+                            '<span style="background: #f8f9fa; color: #6c757d; padding: 2px 8px; border-radius: 4px; font-size: 11px;">Not Enrolled</span>';
+
+                        const actionBtn = isEnrolled ?
+                            `<button type="button" class="unenroll-btn action-btn danger" data-student-id="${student.id}" style="padding: 2px 6px; font-size: 10px;">Unenroll</button>` :
+                            `<input type="checkbox" name="student_ids[]" value="${student.id}">`;
+
+                        html += `<tr style="border-bottom: 1px solid #eee;">
+                            <td style="padding: 10px;">${actionBtn}</td>
+                            <td style="padding: 10px;">${student.user_id}</td>
+                            <td style="padding: 10px;">${student.full_name}</td>
+                            <td style="padding: 10px;">${statusBadge}</td>
+                        </tr>`;
+                    });
+
+                    html += '</tbody></table>';
+                    listContainer.innerHTML = html;
+
+                    // Attach unenroll handlers
+                    document.querySelectorAll('.unenroll-btn').forEach(btn => {
+                        btn.addEventListener('click', function() {
+                            if (confirm('Unenroll this student?')) {
+                                const form = document.createElement('form');
+                                form.method = 'POST';
+                                form.innerHTML = `
+                                    <input type="hidden" name="action" value="unenroll_student">
+                                    <input type="hidden" name="assignment_id" value="${classId}">
+                                    <input type="hidden" name="student_id" value="${this.dataset.studentId}">
+                                `;
+                                document.body.appendChild(form);
+                                form.submit();
+                            }
+                        });
+                    });
+                })
+                .catch(err => {
+                    listContainer.innerHTML = '<p style="padding: 20px; text-align: center; color: #dc3545;">Error loading students. Try refreshing.</p>';
+                });
+        }
     </script>
     <script src="../includes/form-validator.js"></script>
     <script>
