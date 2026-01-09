@@ -22,16 +22,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $teacher_id = $_POST['teacher_id'];
             $course_id = $_POST['course_id'];
             $section_id = $_POST['section_id'];
-            $academic_year_id = $_POST['academic_year_id'];
             $semester = $_POST['semester'];
             $status = $_POST['status'] ?? 'active';
 
             if (!empty($id)) {
-                $query = "UPDATE classes SET name = :name, teacher_id = :teacher_id, course_id = :course_id, section_id = :section_id, academic_year_id = :academic_year_id, semester = :semester, status = :status WHERE id = :id";
+                $query = "UPDATE classes SET name = :name, teacher_id = :teacher_id, course_id = :course_id, section_id = :section_id, semester = :semester, status = :status WHERE id = :id";
                 $stmt = $db->prepare($query);
                 $stmt->bindParam(':id', $id);
             } else {
-                $query = "INSERT INTO classes (name, teacher_id, course_id, section_id, academic_year_id, semester, status) VALUES (:name, :teacher_id, :course_id, :section_id, :academic_year_id, :semester, :status)";
+                $query = "INSERT INTO classes (name, teacher_id, course_id, section_id, semester, status) VALUES (:name, :teacher_id, :course_id, :section_id, :semester, :status)";
                 $stmt = $db->prepare($query);
             }
 
@@ -39,7 +38,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->bindParam(':teacher_id', $teacher_id);
             $stmt->bindParam(':course_id', $course_id);
             $stmt->bindParam(':section_id', $section_id);
-            $stmt->bindParam(':academic_year_id', $academic_year_id);
             $stmt->bindParam(':semester', $semester);
             $stmt->bindParam(':status', $status);
 
@@ -84,18 +82,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $teachers = $db->query("SELECT id, full_name, user_id FROM users WHERE role = 'teacher' AND status = 'active' ORDER BY full_name")->fetchAll(PDO::FETCH_ASSOC);
 $courses = $db->query("SELECT id, name, course_code FROM courses WHERE status = 'active' ORDER BY name")->fetchAll(PDO::FETCH_ASSOC);
 $sections = $db->query("SELECT s.*, d.name as dept_name FROM sections s LEFT JOIN departments d ON s.department_id = d.id ORDER BY d.name, s.name")->fetchAll(PDO::FETCH_ASSOC);
-$academic_years = $db->query("SELECT * FROM academic_years ORDER BY year_name DESC")->fetchAll(PDO::FETCH_ASSOC);
 
 // Fetch Class Assignments (The "Classes")
 $query = "
-    SELECT c.*, u.full_name as teacher_name, co.name as course_name, co.course_code, s.name as section_name, ay.year_name,
+    SELECT c.*, u.full_name as teacher_name, co.name as course_name, co.course_code, s.name as section_name,
            (SELECT COUNT(*) FROM student_enrollments se WHERE se.class_id = c.id) as student_count
     FROM classes c
     JOIN users u ON c.teacher_id = u.id
     JOIN courses co ON c.course_id = co.id
     JOIN sections s ON c.section_id = s.id
-    JOIN academic_years ay ON c.academic_year_id = ay.id
-    ORDER BY ay.year_name DESC, c.semester, co.name
+    ORDER BY c.semester, co.name
 ";
 $classes = $db->query($query)->fetchAll(PDO::FETCH_ASSOC);
 
@@ -149,7 +145,7 @@ $classes = $db->query($query)->fetchAll(PDO::FETCH_ASSOC);
                             <th>Course</th>
                             <th>Teacher</th>
                             <th>Section</th>
-                            <th>Academic Year</th>
+                            <th>Semester</th>
                             <th>Students</th>
                             <th>Actions</th>
                         </tr>
@@ -168,7 +164,7 @@ $classes = $db->query($query)->fetchAll(PDO::FETCH_ASSOC);
                                     </td>
                                     <td><?php echo htmlspecialchars($cls['teacher_name']); ?></td>
                                     <td><?php echo htmlspecialchars($cls['section_name']); ?></td>
-                                    <td><?php echo htmlspecialchars($cls['year_name']); ?> - <?php echo $cls['semester']; ?></td>
+                                    <td><?php echo $cls['semester']; ?></td>
                                     <td>
                                         <span class="status-badge active"><?php echo $cls['student_count']; ?> Enrolled</span>
                                         <form method="POST" style="display:inline; margin-left: 5px;">
@@ -176,7 +172,6 @@ $classes = $db->query($query)->fetchAll(PDO::FETCH_ASSOC);
                                             <input type="hidden" name="assignment_id" value="<?php echo $cls['id']; ?>">
                                             <input type="hidden" name="section_id" value="<?php echo $cls['section_id']; ?>">
                                             <input type="hidden" name="course_id" value="<?php echo $cls['course_id']; ?>">
-                                            <input type="hidden" name="academic_year_id" value="<?php echo $cls['academic_year_id']; ?>">
                                             <input type="hidden" name="semester" value="<?php echo $cls['semester']; ?>">
                                             <button type="submit" class="action-btn" style="padding: 2px 5px; font-size: 11px;" title="Enroll all students from this section">Enroll All</button>
                                         </form>
@@ -187,7 +182,6 @@ $classes = $db->query($query)->fetchAll(PDO::FETCH_ASSOC);
                                             data-teacher-id="<?php echo $cls['teacher_id']; ?>"
                                             data-course-id="<?php echo $cls['course_id']; ?>"
                                             data-section-id="<?php echo $cls['section_id']; ?>"
-                                            data-year-id="<?php echo $cls['academic_year_id']; ?>"
                                             data-semester="<?php echo $cls['semester']; ?>"
                                             data-status="<?php echo $cls['status']; ?>">Edit</button>
                                         <form method="POST" style="display:inline;" onsubmit="return confirm('Remove this assignment?');">
@@ -213,7 +207,7 @@ $classes = $db->query($query)->fetchAll(PDO::FETCH_ASSOC);
             <form id="class-form" method="POST">
                 <input type="hidden" name="action" value="save_class">
                 <input type="hidden" name="id" id="form-class-id">
-                
+
                 <div class="form-group">
                     <label>Teacher</label>
                     <select name="teacher_id" id="form-teacher-id" required>
@@ -240,15 +234,6 @@ $classes = $db->query($query)->fetchAll(PDO::FETCH_ASSOC);
                         <option value="">Select Section</option>
                         <?php foreach ($sections as $s): ?>
                             <option value="<?php echo $s['id']; ?>"><?php echo htmlspecialchars($s['name']); ?> (<?php echo $s['dept_name']; ?>)</option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label>Academic Year</label>
-                    <select name="academic_year_id" id="form-year-id" required>
-                        <?php foreach ($academic_years as $ay): ?>
-                            <option value="<?php echo $ay['id']; ?>" <?php echo $ay['status'] == 'active' ? 'selected' : ''; ?>><?php echo htmlspecialchars($ay['year_name']); ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
@@ -296,7 +281,6 @@ $classes = $db->query($query)->fetchAll(PDO::FETCH_ASSOC);
                     document.getElementById('form-teacher-id').value = btn.dataset.teacherId;
                     document.getElementById('form-course-id').value = btn.dataset.courseId;
                     document.getElementById('form-section-id').value = btn.dataset.sectionId;
-                    document.getElementById('form-year-id').value = btn.dataset.yearId;
                     document.getElementById('form-semester').value = btn.dataset.semester;
                     modal.style.display = 'flex';
                 });

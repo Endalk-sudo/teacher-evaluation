@@ -18,18 +18,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($action === 'create_period') {
             $name = $_POST['name'];
-            $academic_year_id = $_POST['academic_year'];
             $semester = $_POST['semester'] ?? 'Semester 1';
             $start_date = $_POST['start_date'];
             $end_date = $_POST['end_date'];
             $description = $_POST['description'] ?? '';
 
             $stmt = $db->prepare("
-                INSERT INTO evaluation_periods (name, academic_year_id, semester, start_date, end_date, description, status) 
-                VALUES (:name, :acad, :semester, :start, :end, :description, 'upcoming')
+                INSERT INTO evaluation_periods (name, semester, start_date, end_date, description, status) 
+                VALUES (:name, :semester, :start, :end, :description, 'upcoming')
             ");
             $stmt->bindParam(':name', $name);
-            $stmt->bindParam(':acad', $academic_year_id);
             $stmt->bindParam(':semester', $semester);
             $stmt->bindParam(':start', $start_date);
             $stmt->bindParam(':end', $end_date);
@@ -65,16 +63,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($action === 'set_status') {
             $period_id = $_POST['id'];
             $new_status = $_POST['status'];
-            
+
             // If opening a period, close all others
             if ($new_status === 'open') {
                 $db->prepare("UPDATE evaluation_periods SET status = 'closed' WHERE status = 'open'")->execute();
             }
-            
+
             $stmt = $db->prepare("UPDATE evaluation_periods SET status = :status WHERE id = :id");
             $stmt->bindParam(':status', $new_status);
             $stmt->bindParam(':id', $period_id);
-            
+
             if ($stmt->execute()) {
                 $status_text = ($new_status === 'open') ? 'OPEN (Students can now submit evaluations)' : 'CLOSED (Results now available to teachers)';
                 $message = "Period is now $status_text.";
@@ -220,11 +218,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Fetch Periods
 $query = "
-    SELECT ep.*, ay.year_name,
+    SELECT ep.*,
            (SELECT COUNT(*) FROM evaluations WHERE evaluation_period_id = ep.id) as eval_count,
            (SELECT COUNT(*) FROM evaluations WHERE evaluation_period_id = ep.id AND is_submitted = 1) as submitted_count
     FROM evaluation_periods ep
-    JOIN academic_years ay ON ep.academic_year_id = ay.id
     ORDER BY ep.created_at DESC
 ";
 $stmt = $db->query($query);
@@ -248,8 +245,7 @@ $recent_evals = $db->query("
     LIMIT 20
 ")->fetchAll(PDO::FETCH_ASSOC);
 
-// Fetch Academic Years
-$academic_years = $db->query("SELECT id, year_name FROM academic_years ORDER BY start_date DESC")->fetchAll(PDO::FETCH_ASSOC);
+
 
 ?>
 <!DOCTYPE html>
@@ -300,13 +296,12 @@ $academic_years = $db->query("SELECT id, year_name FROM academic_years ORDER BY 
                     <h2>Evaluation Periods</h2>
                     <button id="create-period-btn" class="primary-btn">+ Create New Period</button>
                 </div>
-                
+
                 <div class="table-container">
                     <table class="data-table">
                         <thead>
                             <tr>
                                 <th>Period Name</th>
-                                <th>Academic Year</th>
                                 <th>Semester</th>
                                 <th>Start Date</th>
                                 <th>End Date</th>
@@ -319,7 +314,6 @@ $academic_years = $db->query("SELECT id, year_name FROM academic_years ORDER BY 
                             <?php foreach ($periods as $p): ?>
                                 <tr>
                                     <td><strong><?php echo htmlspecialchars($p['name']); ?></strong></td>
-                                    <td><?php echo htmlspecialchars($p['year_name']); ?></td>
                                     <td><?php echo htmlspecialchars($p['semester']); ?></td>
                                     <td><?php echo date('M d, Y', strtotime($p['start_date'])); ?></td>
                                     <td><?php echo date('M d, Y', strtotime($p['end_date'])); ?></td>
@@ -374,7 +368,7 @@ $academic_years = $db->query("SELECT id, year_name FROM academic_years ORDER BY 
                             <?php endforeach; ?>
                             <?php if (empty($periods)): ?>
                                 <tr>
-                                    <td colspan="8" style="text-align:center;">No evaluation periods created yet.</td>
+                                    <td colspan="7" style="text-align:center;">No evaluation periods created yet.</td>
                                 </tr>
                             <?php endif; ?>
                         </tbody>
@@ -480,14 +474,6 @@ $academic_years = $db->query("SELECT id, year_name FROM academic_years ORDER BY 
                 <div class="form-group">
                     <label>Period Name</label>
                     <input type="text" name="name" required placeholder="e.g., Fall 2023 Mid-Semester">
-                </div>
-                <div class="form-group">
-                    <label>Academic Year</label>
-                    <select name="academic_year" required>
-                        <?php foreach ($academic_years as $year): ?>
-                            <option value="<?php echo $year['id']; ?>"><?php echo htmlspecialchars($year['year_name']); ?></option>
-                        <?php endforeach; ?>
-                    </select>
                 </div>
                 <div class="form-group">
                     <label>Semester</label>
@@ -691,10 +677,10 @@ $academic_years = $db->query("SELECT id, year_name FROM academic_years ORDER BY 
                     document.getElementById('delete-period-id').value = btn.dataset.id;
                     const count = parseInt(btn.dataset.count);
                     if (count > 0) {
-                        document.getElementById('delete-period-message').innerHTML = 
+                        document.getElementById('delete-period-message').innerHTML =
                             `<strong>${btn.dataset.name}</strong> has ${count} evaluation(s). Delete anyway?`;
                     } else {
-                        document.getElementById('delete-period-message').innerHTML = 
+                        document.getElementById('delete-period-message').innerHTML =
                             `Are you sure you want to delete <strong>${btn.dataset.name}</strong>?`;
                     }
                     deleteModal.style.display = 'flex';

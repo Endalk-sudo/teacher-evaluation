@@ -29,20 +29,19 @@ if ($current_period) {
     $period_status = $current_period['status'];
 }
 
-// Get teacher's assigned classes with academic year info
+// Get teacher's assigned classes
 $classes_query = "
     SELECT cl.id as class_id, cl.name as class_name,
-           ay.year_name as academic_year, cl.semester,
+           cl.semester,
            co.name as course_name, co.course_code,
            d.name as department_name,
            (SELECT COUNT(*) FROM student_enrollments se WHERE se.class_id = cl.id) as student_count
     FROM classes cl
     JOIN users u ON cl.teacher_id = u.id
-    JOIN academic_years ay ON cl.academic_year_id = ay.id
     JOIN courses co ON cl.course_id = co.id
     JOIN departments d ON u.department_id = d.id
     WHERE cl.teacher_id = :teacher_id AND cl.status = 'active'
-    ORDER BY ay.start_date DESC
+    ORDER BY cl.semester, co.name
 ";
 
 $stmt = $db->prepare($classes_query);
@@ -67,7 +66,7 @@ if (!$is_evaluation_open && $current_period) {
         AND e.evaluation_period_id = :period_id
         AND e.is_submitted = 1
     ";
-    
+
     $stmt = $db->prepare($eval_summary_query);
     $stmt->bindParam(':teacher_id', $user_id);
     $stmt->bindParam(':period_id', $current_period['id']);
@@ -91,7 +90,7 @@ if (!$is_evaluation_open && $current_period) {
         WHERE cl.teacher_id = :teacher_id2 AND cl.status = 'active'
         GROUP BY cl.id, cl.name, co.course_code, co.name
     ";
-    
+
     $stmt = $db->prepare($class_eval_query);
     $stmt->bindParam(':teacher_id', $user_id);
     $stmt->bindParam(':period_id', $current_period['id']);
@@ -112,7 +111,7 @@ if ($current_period) {
     $stmt->bindParam(':current_id', $current_period['id']);
     $stmt->execute();
     $prev_period = $stmt->fetch(PDO::FETCH_ASSOC);
-    
+
     if ($prev_period) {
         $prev_eval_query = "
             SELECT AVG(CASE WHEN ea.is_na = 1 THEN NULL ELSE ea.rating_value END) as avg_rating
@@ -184,7 +183,7 @@ function renderStars($rating, $max = 5)
     $full_stars = floor($rating);
     $has_half = ($rating - $full_stars) >= 0.5;
     $empty_stars = $max - $full_stars - ($has_half ? 1 : 0);
-    
+
     $html = '';
     for ($i = 0; $i < $full_stars; $i++) {
         $html .= '<span class="star filled">★</span>';
@@ -218,7 +217,7 @@ function renderStars($rating, $max = 5)
 
         <main class="teacher-dashboard-main">
             <h1 class="teacher-welcome-message">Welcome <?php echo htmlspecialchars($_SESSION['user_fullname'] ?? 'Teacher'); ?>, 👋</h1>
-            
+
             <!-- Profile Section -->
             <div class="teacher-profile-detaile-container">
                 <div class="teacher-profile-content">
@@ -250,7 +249,7 @@ function renderStars($rating, $max = 5)
                     <?php endif; ?>
                     <?php if ($current_period): ?>
                         <p class="period-dates">
-                            <?php echo date('M j, Y', strtotime($current_period['start_date'])); ?> - 
+                            <?php echo date('M j, Y', strtotime($current_period['start_date'])); ?> -
                             <?php echo date('M j, Y', strtotime($current_period['end_date'])); ?>
                         </p>
                     <?php endif; ?>
@@ -288,7 +287,7 @@ function renderStars($rating, $max = 5)
             <?php if (!$is_evaluation_open && $eval_summary): ?>
                 <div class="results-section">
                     <h2>Evaluation Results</h2>
-                    
+
                     <!-- Class-by-Class Results -->
                     <div class="results-grid">
                         <?php foreach ($class_evaluations as $class_eval): ?>
@@ -337,7 +336,6 @@ function renderStars($rating, $max = 5)
                                 <p class="course-name"><?php echo htmlspecialchars($course['class_name']); ?></p>
                                 <p class="course-subject"><?php echo htmlspecialchars($course['course_name']); ?></p>
                                 <div class="course-meta">
-                                    <span class="meta-item">📅 <?php echo htmlspecialchars($course['academic_year']); ?></span>
                                     <span class="meta-item">📝 <?php echo htmlspecialchars($course['semester']); ?></span>
                                     <span class="meta-item">👥 <?php echo $course['student_count']; ?> Students</span>
                                 </div>
