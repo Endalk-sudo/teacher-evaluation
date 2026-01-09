@@ -78,7 +78,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $class_count = $stmt->fetchColumn();
 
             if ($class_count > 0) {
-                $error = "Cannot delete. This course has $class_count class(es) assigned.";
+                $delete_error = "Cannot delete. This course has $class_count class(es) assigned.";
+                $error = $delete_error; // Keep generic error for fallback or notification count
             } else {
                 $stmt = $db->prepare("DELETE FROM courses WHERE id = :id");
                 $stmt->bindParam(':id', $id);
@@ -277,10 +278,13 @@ $departments = $db->query("SELECT id, name FROM departments WHERE status = 'acti
     <div id="delete-modal" class="modal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
         <div class="modal-content" style="background: white; padding: 20px; border-radius: 8px; width: 400px; max-width: 90%;">
             <h2 style="color: #dc3545;">Confirm Delete</h2>
+            <div id="delete-error-msg" style="display: <?php echo isset($delete_error) ? 'block' : 'none'; ?>; background: #f8d7da; color: #721c24; padding: 10px; margin-bottom: 15px; border-radius: 4px;">
+                <?php echo isset($delete_error) ? $delete_error : ''; ?>
+            </div>
             <p id="delete-message"></p>
             <form id="delete-form" method="POST">
                 <input type="hidden" name="action" value="delete_course">
-                <input type="hidden" name="id" id="delete-course-id">
+                <input type="hidden" name="id" id="delete-course-id" value="<?php echo isset($_POST['id']) && $action === 'delete_course' ? htmlspecialchars($_POST['id']) : ''; ?>">
                 <div class="form-actions" style="display: flex; gap: 10px; margin-top: 20px;">
                     <button type="button" class="action-btn" onclick="document.getElementById('delete-modal').style.display='none'">Cancel</button>
                     <button type="submit" class="action-btn danger" style="background: #dc3545; color: white;">Delete</button>
@@ -295,6 +299,12 @@ $departments = $db->query("SELECT id, name FROM departments WHERE status = 'acti
         document.addEventListener('DOMContentLoaded', function() {
             const modal = document.getElementById('course-modal');
             const deleteModal = document.getElementById('delete-modal');
+
+            // Auto-open delete modal if there was an error
+            <?php if (isset($delete_error)): ?>
+                deleteModal.style.display = 'flex';
+            <?php endif; ?>
+
             const addBtn = document.getElementById('add-course-btn');
             const closeBtn = document.querySelector('.close-modal');
 
