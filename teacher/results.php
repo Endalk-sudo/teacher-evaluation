@@ -27,11 +27,11 @@ $period_status = 'unknown';
 
 if ($current_period) {
     $period_status = $current_period['status'];
-    $results_available = ($period_status === 'closed');
+    $results_available = ($period_status === 'closed' || $period_status === 'open' || $period_status === 'active');
 }
 
 // Get all evaluation periods for the teacher
-$periods_query = "SELECT * FROM evaluation_periods WHERE status = 'closed' ORDER BY end_date DESC";
+$periods_query = "SELECT * FROM evaluation_periods WHERE status IN ('closed', 'open', 'active') ORDER BY end_date DESC";
 $stmt = $db->prepare($periods_query);
 $stmt->execute();
 $all_periods = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -40,7 +40,7 @@ $all_periods = $stmt->fetchAll(PDO::FETCH_ASSOC);
 $selected_period_id = null;
 if (isset($_GET['period_id']) && is_numeric($_GET['period_id'])) {
     $selected_period_id = (int)$_GET['period_id'];
-} elseif ($current_period && $current_period['status'] === 'closed') {
+} elseif ($current_period && ($current_period['status'] === 'closed' || $current_period['status'] === 'open' || $current_period['status'] === 'active')) {
     $selected_period_id = $current_period['id'];
 }
 
@@ -68,14 +68,14 @@ if ($selected_period_id) {
         GROUP BY cl.id, cl.name, co.course_code, co.name, d.name
         ORDER BY cl.name ASC
     ";
-    
+
     $stmt = $db->prepare($class_results_query);
     $stmt->bindParam(':teacher_id', $user_id);
     $stmt->bindParam(':teacher_id2', $user_id);
     $stmt->bindParam(':period_id', $selected_period_id);
     $stmt->execute();
     $class_results = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    
+
     // Get criteria-level averages for this period
     $criteria_results_query = "
         SELECT
@@ -94,13 +94,13 @@ if ($selected_period_id) {
         GROUP BY ec.id, ec.title, ec.description, ec.order_number
         ORDER BY ec.order_number ASC
     ";
-    
+
     $stmt = $db->prepare($criteria_results_query);
     $stmt->bindParam(':teacher_id', $user_id);
     $stmt->bindParam(':period_id2', $selected_period_id);
     $stmt->execute();
     $criteria_results = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    
+
     // Calculate overall average
     $overall_query = "
         SELECT
@@ -110,19 +110,17 @@ if ($selected_period_id) {
             COUNT(CASE WHEN ea.rating_value IS NOT NULL AND ea.is_na = 0 THEN 1 END) as total_ratings
         FROM evaluations e
         LEFT JOIN evaluation_answers ea ON e.id = ea.evaluation_id
-        WHERE e.teacher_id = :teacher_id2
-            AND e.evaluation_period_id = :period_id3
+        WHERE e.teacher_id = :teacher_id
+            AND e.evaluation_period_id = :period_id
             AND e.is_submitted = 1
     ";
-    
+
     $stmt = $db->prepare($overall_query);
     $stmt->bindParam(':teacher_id', $user_id);
     $stmt->bindParam(':period_id', $selected_period_id);
-    $stmt->bindParam(':teacher_id2', $user_id);
-    $stmt->bindParam(':period_id3', $selected_period_id);
     $stmt->execute();
     $overall_stats = $stmt->fetch(PDO::FETCH_ASSOC);
-    
+
     // Get anonymous comments for this period
     $comments_query = "
         SELECT e.additional_comments, cl.name as class_name, co.name as course_name,
@@ -130,21 +128,19 @@ if ($selected_period_id) {
         FROM evaluations e
         JOIN classes cl ON e.class_id = cl.id
         JOIN courses co ON cl.course_id = co.id
-        WHERE e.teacher_id = :teacher_id3
-            AND e.evaluation_period_id = :period_id4
+        WHERE e.teacher_id = :teacher_id
+            AND e.evaluation_period_id = :period_id
             AND e.is_submitted = 1
             AND e.additional_comments IS NOT NULL AND e.additional_comments != ''
         ORDER BY RAND()
     ";
-    
+
     $stmt = $db->prepare($comments_query);
     $stmt->bindParam(':teacher_id', $user_id);
     $stmt->bindParam(':period_id', $selected_period_id);
-    $stmt->bindParam(':teacher_id3', $user_id);
-    $stmt->bindParam(':period_id4', $selected_period_id);
     $stmt->execute();
     $comments = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    
+
     $detailed_results = [
         'class_results' => $class_results,
         'criteria_results' => $criteria_results,
@@ -159,7 +155,7 @@ function renderStars($rating, $max = 5)
     $full_stars = floor($rating);
     $has_half = ($rating - $full_stars) >= 0.5;
     $empty_stars = $max - $full_stars - ($has_half ? 1 : 0);
-    
+
     $html = '';
     for ($i = 0; $i < $full_stars; $i++) {
         $html .= '<span class="star filled">★</span>';
@@ -248,7 +244,7 @@ function getDepartmentName($db, $dept_id)
                 </div>
             <?php elseif ($selected_period_id && isset($detailed_results['overall_stats'])): ?>
                 <!-- Results Available -->
-                
+
                 <!-- Overall Statistics -->
                 <div class="overall-stats-section">
                     <h2>Overall Performance</h2>
@@ -329,7 +325,7 @@ function getDepartmentName($db, $dept_id)
                                                     JOIN evaluations e ON ea.evaluation_id = e.id
                                                     WHERE e.teacher_id = :teacher_id 
                                                         AND e.evaluation_period_id = :period_id
-                                                        AND ea.criteria_id = :criteria_id
+                                                        AND ea.criterion_id = :criteria_id
                                                         AND ea.rating_value > 0
                                                 ";
                                                 $stmt = $db->prepare($dist_query);
@@ -338,7 +334,7 @@ function getDepartmentName($db, $dept_id)
                                                 $stmt->bindParam(':criteria_id', $criteria['criteria_id']);
                                                 $stmt->execute();
                                                 $dist = $stmt->fetch(PDO::FETCH_ASSOC);
-                                                
+
                                                 $total_dist = array_sum(array_map('intval', [
                                                     $dist['five_star'] ?? 0,
                                                     $dist['four_star'] ?? 0,
@@ -346,11 +342,11 @@ function getDepartmentName($db, $dept_id)
                                                     $dist['two_star'] ?? 0,
                                                     $dist['one_star'] ?? 0
                                                 ]));
-                                                
+
                                                 $bars = [];
                                                 $colors = ['#22c55e', '#84cc16', '#eab308', '#f97316', '#ef4444'];
                                                 $stars = ['five_star', 'four_star', 'three_star', 'two_star', 'one_star'];
-                                                
+
                                                 for ($i = 0; $i < 5; $i++) {
                                                     $count = (int)($dist[$stars[$i]] ?? 0);
                                                     $pct = $total_dist > 0 ? ($count / $total_dist * 100) : 0;
@@ -384,7 +380,7 @@ function getDepartmentName($db, $dept_id)
                                 </div>
                                 <p class="class-name"><?php echo htmlspecialchars($class['class_name']); ?></p>
                                 <p class="class-subject"><?php echo htmlspecialchars($class['course_name']); ?></p>
-                                
+
                                 <?php
                                 // Get per-class criteria averages
                                 $class_criteria_query = "
@@ -408,38 +404,35 @@ function getDepartmentName($db, $dept_id)
                                 $stmt->bindParam(':class_id', $class['class_id']);
                                 $stmt->execute();
                                 $class_criteria = $stmt->fetchAll(PDO::FETCH_ASSOC);
-                                
+
                                 // Calculate class average
                                 $class_avg_query = "
                                     SELECT AVG(CASE WHEN ea.rating_value = 0 THEN NULL ELSE ea.rating_value END) as avg_rating
                                     FROM evaluations e
                                     LEFT JOIN evaluation_answers ea ON e.id = ea.evaluation_id
-                                    WHERE e.teacher_id = :teacher_id2
-                                        AND e.evaluation_period_id = :period_id2
-                                        AND e.class_id = :class_id2
+                                    WHERE e.teacher_id = :teacher_id
+                                        AND e.evaluation_period_id = :period_id
+                                        AND e.class_id = :class_id
                                         AND e.is_submitted = 1
                                 ";
                                 $stmt = $db->prepare($class_avg_query);
                                 $stmt->bindParam(':teacher_id', $user_id);
                                 $stmt->bindParam(':period_id', $selected_period_id);
                                 $stmt->bindParam(':class_id', $class['class_id']);
-                                $stmt->bindParam(':teacher_id2', $user_id);
-                                $stmt->bindParam(':period_id2', $selected_period_id);
-                                $stmt->bindParam(':class_id2', $class['class_id']);
                                 $stmt->execute();
                                 $class_avg = $stmt->fetch(PDO::FETCH_ASSOC);
                                 ?>
-                                
+
                                 <div class="class-rating-main">
                                     <span class="rating-num"><?php echo number_format((float)($class_avg['avg_rating'] ?? 0), 2); ?></span>
                                     <span class="rating-stars"><?php echo renderStars($class_avg['avg_rating'] ?? 0); ?></span>
                                 </div>
-                                
+
                                 <div class="class-stats">
                                     <span><?php echo $class['evaluation_count']; ?> / <?php echo $class['total_students']; ?> responses</span>
                                     <span><?php echo $class['response_rate']; ?>%</span>
                                 </div>
-                                
+
                                 <?php if (count($class_criteria) > 0): ?>
                                     <div class="class-top-criteria">
                                         <p class="mini-header">Top Criteria:</p>
@@ -474,7 +467,7 @@ function getDepartmentName($db, $dept_id)
                         </div>
                     </div>
                 <?php endif; ?>
-                
+
                 <div class="actions-bar">
                     <a href="dashboard.php" class="btn-back">← Back to Dashboard</a>
                     <button onclick="window.print()" class="btn-print">🖨️ Print Results</button>

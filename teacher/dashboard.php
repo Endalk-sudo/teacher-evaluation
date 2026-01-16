@@ -53,7 +53,7 @@ $classes = $stmt->fetchAll(PDO::FETCH_ASSOC);
 $eval_summary = null;
 $class_evaluations = [];
 
-if (!$is_evaluation_open && $current_period) {
+if ($current_period) {
     // Get overall summary
     $eval_summary_query = "
         SELECT
