@@ -18,19 +18,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($action === 'save_class') {
             $id = $_POST['id'] ?? '';
-            $name = $_POST['name'];
             $teacher_id = $_POST['teacher_id'];
             $course_id = $_POST['course_id'];
             $section_id = $_POST['section_id'];
             $semester = $_POST['semester'];
             $status = $_POST['status'] ?? 'active';
 
+            // Auto-generate class name if not provided
+            $name = $_POST['name'] ?? '';
+            if (empty($name)) {
+                // Generate name from course code + section name
+                $stmt = $db->prepare("SELECT c.course_code, s.name as section_name FROM courses c, sections s WHERE c.id = :cid AND s.id = :sid");
+                $stmt->bindParam(':cid', $course_id);
+                $stmt->bindParam(':sid', $section_id);
+                $stmt->execute();
+                $info = $stmt->fetch(PDO::FETCH_ASSOC);
+                $name = ($info['course_code'] ?? 'Class') . ' - ' . ($info['section_name'] ?? 'Section');
+            }
+
             if (!empty($id)) {
                 $query = "UPDATE classes SET name = :name, teacher_id = :teacher_id, course_id = :course_id, section_id = :section_id, semester = :semester, status = :status WHERE id = :id";
                 $stmt = $db->prepare($query);
                 $stmt->bindParam(':id', $id);
             } else {
-                $query = "INSERT INTO classes (name, teacher_id, course_id, section_id, semester, status) VALUES (:name, :teacher_id, :course_id, :section_id, :semester, :status)";
+                $query = "INSERT INTO classes (name, teacher_id, course_id, section_id, semester, status, academic_year_id) VALUES (:name, :teacher_id, :course_id, :section_id, :semester, :status, NULL)";
                 $stmt = $db->prepare($query);
             }
 
@@ -48,7 +59,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $error = "Error saving assignment.";
                 }
             } catch (PDOException $e) {
-                $error = "Error: This assignment might already exist.";
+                if ($e->getCode() == 23000) {
+                    $error = "A class with this teacher, course, and section combination already exists for this semester.";
+                } else {
+                    $error = "Database Error: " . $e->getMessage();
+                }
             }
         } elseif ($action === 'delete_class') {
             $id = $_POST['id'];

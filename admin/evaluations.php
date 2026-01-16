@@ -24,8 +24,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $description = $_POST['description'] ?? '';
 
             $stmt = $db->prepare("
-                INSERT INTO evaluation_periods (name, semester, start_date, end_date, description, status) 
-                VALUES (:name, :semester, :start, :end, :description, 'upcoming')
+                INSERT INTO evaluation_periods (name, semester, start_date, end_date, description, status, academic_year_id) 
+                VALUES (:name, :semester, :start, :end, :description, 'upcoming', NULL)
             ");
             $stmt->bindParam(':name', $name);
             $stmt->bindParam(':semester', $semester);
@@ -258,6 +258,29 @@ $recent_evals = $db->query("
     <link rel="stylesheet" href="evaluations.css">
     <link rel="stylesheet" href="../includes/form-validator.css">
     <title>Admin - Evaluations Management</title>
+    <style>
+        #evaluation-modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            width: 100%;
+            /* max-width: 500px; */
+            position: relative;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            animation: slideDown 0.3s ease;
+        }
+
+        #evaluation-period-textarea {
+            width: 100%;
+            padding: 0.8rem;
+            border: 1px solid var(--light-gray);
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            resize: vertical;
+            margin-bottom: 1rem;
+        }
+    </style>
 </head>
 
 <body>
@@ -466,16 +489,19 @@ $recent_evals = $db->query("
     </section>
 
     <!-- Create Period Modal -->
-    <div id="create-period-modal" class="modal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
-        <div class="modal-content" style="background: white; padding: 20px; border-radius: 8px; width: 500px; max-width: 90%;">
+    <div id="create-period-modal" class="modal">
+        <div class="modal-content" id="evaluation-modal-content">
             <span class="close-modal" style="float: right; cursor: pointer; font-size: 24px;">&times;</span>
             <h2>Create Evaluation Period</h2>
-            <form method="POST">
+
+            <form id="create-period-form" method="POST">
                 <input type="hidden" name="action" value="create_period">
+
                 <div class="form-group">
                     <label>Period Name</label>
-                    <input type="text" name="name" required placeholder="e.g., Fall 2023 Mid-Semester">
+                    <input type="text" name="name" id="period-name" required placeholder="e.g., Fall 2026 Mid-Semester">
                 </div>
+
                 <div class="form-group">
                     <label>Semester</label>
                     <select name="semester">
@@ -484,26 +510,31 @@ $recent_evals = $db->query("
                         <option value="Semester 3">Semester 3</option>
                     </select>
                 </div>
+
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
                     <div class="form-group">
                         <label>Start Date & Time</label>
-                        <input type="datetime-local" name="start_date" required>
+                        <input type="datetime-local" name="start_date" id="period-start" required>
                     </div>
                     <div class="form-group">
                         <label>End Date & Time</label>
-                        <input type="datetime-local" name="end_date" required>
+                        <input type="datetime-local" name="end_date" id="period-end" required>
                     </div>
                 </div>
+
                 <div class="form-group">
                     <label>Description (Optional)</label>
-                    <textarea name="description" rows="2" placeholder="Additional notes about this evaluation period"></textarea>
+                    <textarea id="evaluation-period-textarea" name="description" rows="2" placeholder="Additional notes about this evaluation period"></textarea>
                 </div>
+
                 <div class="form-actions" style="margin-top: 20px;">
                     <button type="submit" class="primary-btn" style="width: 100%;">Create Period</button>
                 </div>
             </form>
         </div>
     </div>
+
+
 
     <!-- Edit Period Modal -->
     <div id="edit-period-modal" class="modal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
@@ -740,23 +771,62 @@ $recent_evals = $db->query("
     <script src="../includes/form-validator.js"></script>
     <script>
         // Validation for period creation form (in modal)
-        const createPeriodForm = document.querySelector('#create-period-modal form');
+        const createPeriodForm = document.getElementById('create-period-form');
         if (createPeriodForm) {
-            createPeriodForm.id = 'create-period-form';
             new FormValidator('#create-period-form', {
                 name: [{
-                    type: 'required',
-                    message: 'Period name is required'
-                }],
+                        type: 'required',
+                        message: 'Period name is required'
+                    },
+                    {
+                        type: 'minLength',
+                        value: 5,
+                        message: 'Name must be at least 5 characters'
+                    }
+                ],
                 start_date: [{
                     type: 'required',
                     message: 'Start date is required'
                 }],
                 end_date: [{
-                    type: 'required',
-                    message: 'End date is required'
-                }]
+                        type: 'required',
+                        message: 'End date is required'
+                    },
+                    {
+                        type: 'custom',
+                        validate: (value) => {
+                            const startDate = document.getElementById('period-start').value;
+                            if (!startDate || !value) return true;
+                            return new Date(value) > new Date(startDate);
+                        },
+                        message: 'End date must be after start date'
+                    }
+                ]
             });
+
+            // Real-time validation for end date
+            const startInput = document.getElementById('period-start');
+            const endInput = document.getElementById('period-end');
+            if (startInput && endInput) {
+                startInput.addEventListener('change', function() {
+                    if (endInput.value && new Date(endInput.value) <= new Date(this.value)) {
+                        endInput.setCustomValidity('End date must be after start date');
+                        endInput.style.borderColor = '#ef4444';
+                    } else {
+                        endInput.setCustomValidity('');
+                        endInput.style.borderColor = '#e5e7eb';
+                    }
+                });
+                endInput.addEventListener('change', function() {
+                    if (startInput.value && new Date(this.value) <= new Date(startInput.value)) {
+                        this.setCustomValidity('End date must be after start date');
+                        this.style.borderColor = '#ef4444';
+                    } else {
+                        this.setCustomValidity('');
+                        this.style.borderColor = '#e5e7eb';
+                    }
+                });
+            }
         }
 
         // Validation for add criteria form (in modal)

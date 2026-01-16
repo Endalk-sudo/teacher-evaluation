@@ -19,26 +19,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($action === 'save_section') {
             $id = $_POST['id'] ?? '';
             $name = $_POST['name'];
-            $description = $_POST['description'];
-            $year_level = $_POST['year_level'];
+            $description = $_POST['description'] ?? '';
             $department_id = $_POST['department_id'];
 
             if (!empty($id)) {
-                $query = "UPDATE sections SET name = :name, description = :description, year_level = :year_level, department_id = :department_id WHERE id = :id";
+                $query = "UPDATE sections SET name = :name, description = :description, department_id = :department_id WHERE id = :id";
                 $stmt = $db->prepare($query);
                 $stmt->bindParam(':name', $name);
                 $stmt->bindParam(':description', $description);
-                $stmt->bindParam(':year_level', $year_level);
                 $stmt->bindParam(':department_id', $department_id);
                 $stmt->bindParam(':id', $id);
                 if ($stmt->execute()) $message = "Section updated successfully!";
                 else $error = "Error updating section.";
             } else {
-                $query = "INSERT INTO sections (name, description, year_level, department_id) VALUES (:name, :description, :year_level, :department_id)";
+                $query = "INSERT INTO sections (name, description, department_id) VALUES (:name, :description, :department_id)";
                 $stmt = $db->prepare($query);
                 $stmt->bindParam(':name', $name);
                 $stmt->bindParam(':description', $description);
-                $stmt->bindParam(':year_level', $year_level);
                 $stmt->bindParam(':department_id', $department_id);
                 if ($stmt->execute()) $message = "Section created successfully!";
                 else $error = "Error creating section.";
