@@ -302,7 +302,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($evaluation_period)) {
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const form = document.getElementById('evaluation-form');
-            const ratingInputs = document.querySelectorAll('.rating-item input[type="radio"]');
+            const ratingInputs = document.querySelectorAll('.rating-stars input[type="radio"]');
             const progressFill = document.getElementById('progress-fill');
             const progressPct = document.getElementById('progress-pct');
             const totalCriteria = <?php echo count($criteria); ?>;
@@ -333,19 +333,62 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($evaluation_period)) {
                 return count;
             }
 
+            // Star Rating Logic
             ratingInputs.forEach(input => {
                 input.addEventListener('change', function() {
-                    // Visual feedback for selected item
                     const card = this.closest('.criterion-card');
                     card.classList.add('answered');
 
-                    // Remove active from all in same strip
-                    this.closest('.rating-strip').querySelectorAll('.rating-item').forEach(item => {
-                        item.classList.remove('selected');
-                    });
-                    this.parentElement.classList.add('selected');
+                    const container = this.closest('.rating-stars');
+                    const value = this.value;
+                    const stars = container.querySelectorAll('label.star');
 
+                    // Reset all stars
+                    stars.forEach(s => s.classList.remove('active'));
+
+                    if (value === 'na') {
+                        // Logic handled by CSS specific selection
+                    } else {
+                        // Highlight stars up to selected
+                        stars.forEach((star, index) => {
+                            if (index < value) {
+                                star.classList.add('active');
+                            }
+                        });
+                    }
                     updateProgress();
+                });
+            });
+
+            // Hover effects for stars
+            const criteriaContainers = document.querySelectorAll('.rating-stars');
+            criteriaContainers.forEach(container => {
+                const stars = container.querySelectorAll('label.star');
+
+                stars.forEach((star, index) => {
+                    star.addEventListener('mouseenter', () => {
+                        // Highlight all stars up to hovered one
+                        stars.forEach((s, i) => {
+                            if (i <= index) s.style.color = '#fbbf24';
+                            else s.style.color = '#e2e8f0';
+                        });
+                    });
+                });
+
+                container.addEventListener('mouseleave', () => {
+                    // Reset to checked state
+                    const checkedInput = container.querySelector('input:checked');
+                    stars.forEach(s => s.style.color = ''); // Clear inline styles
+
+                    if (checkedInput && checkedInput.value !== 'na') {
+                        const val = parseInt(checkedInput.value);
+                        stars.forEach((s, i) => {
+                            if (i < val) s.classList.add('active');
+                            else s.classList.remove('active');
+                        });
+                    } else {
+                        stars.forEach(s => s.classList.remove('active'));
+                    }
                 });
             });
 
