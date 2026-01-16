@@ -67,9 +67,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         } elseif ($action === 'delete_class') {
             $id = $_POST['id'];
-            $stmt = $db->prepare("DELETE FROM classes WHERE id = :id");
-            $stmt->bindParam(':id', $id);
-            if ($stmt->execute()) $message = "Class deleted.";
+            try {
+                $db->beginTransaction();
+
+                // First delete enrollments associated with this class
+                $del_enroll = $db->prepare("DELETE FROM student_enrollments WHERE class_id = :id");
+                $del_enroll->bindParam(':id', $id);
+                $del_enroll->execute();
+
+                // Then delete the class
+                $stmt = $db->prepare("DELETE FROM classes WHERE id = :id");
+                $stmt->bindParam(':id', $id);
+                $stmt->execute();
+
+                $db->commit();
+                $message = "Class deleted successfully.";
+            } catch (PDOException $e) {
+                $db->rollBack();
+                if ($e->getCode() == 23000) {
+                    $error = "Cannot delete this class because it has existing evaluations or other dependencies.";
+                } else {
+                    $error = "Deletion Failed: " . $e->getMessage();
+                }
+            }
         } elseif ($action === 'enroll_students') {
             $assignment_id = $_POST['assignment_id'];
             $section_id = $_POST['section_id']; // Target section
