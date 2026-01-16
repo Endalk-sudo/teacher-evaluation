@@ -188,7 +188,7 @@ function getDepartmentName($db, $dept_id)
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="../style.css?v=6">
-    <link rel="stylesheet" href="results.css?v=6">
+    <link rel="stylesheet" href="results.css?v=7"> <!-- Updated version number for cache busting -->
     <title>My Results - Teacher Evaluation System</title>
 </head>
 
@@ -206,11 +206,11 @@ function getDepartmentName($db, $dept_id)
 
             <!-- Period Selection -->
             <?php if (count($all_periods) > 0): ?>
-                <div class="filter-bar" style="background: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; gap: 15px; flex-wrap: wrap;">
+                <div class="filter-bar">
                     <form method="GET" action="">
                         <div class="form-group" style="margin: 0;">
-                            <label style="font-size: 12px;">Select Evaluation Period:</label>
-                            <select name="period_id" id="period_id" onchange="this.form.submit()" style="padding: 8px; border-radius: 4px; border: 1px solid #ddd;">
+                            <label for="period_id">Select Evaluation Period:</label>
+                            <select name="period_id" id="period_id" onchange="this.form.submit()">
                                 <?php foreach ($all_periods as $period): ?>
                                     <option value="<?php echo $period['id']; ?>"
                                         <?php echo ($selected_period_id == $period['id']) ? 'selected' : ''; ?>>

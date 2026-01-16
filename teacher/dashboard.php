@@ -205,7 +205,7 @@ function renderStars($rating, $max = 5)
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="../style.css?v=6">
-    <link rel="stylesheet" href="dashboard.css?v=6">
+    <link rel="stylesheet" href="dashboard.css?v=7"> <!-- Updated version number -->
     <title>Teacher Dashboard - Teacher Evaluation System</title>
 </head>
 
@@ -221,7 +221,7 @@ function renderStars($rating, $max = 5)
             <!-- Profile Section -->
             <div class="teacher-profile-detaile-container">
                 <div class="teacher-profile-content">
-                    <p><strong><?php echo htmlspecialchars($teacher['full_name']); ?></strong></p>
+                    <p><?php echo htmlspecialchars($teacher['full_name']); ?></p>
                     <p>Teacher ID: <?php echo htmlspecialchars($teacher['user_id']); ?></p>
                     <p>Department: <?php echo htmlspecialchars(getDepartmentName($db, $teacher['department_id'])); ?></p>
                     <p>Email: <?php echo htmlspecialchars($teacher['email']); ?></p>

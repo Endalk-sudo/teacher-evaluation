@@ -228,13 +228,14 @@ $needs_improvement = array_slice($needs_improvement, 0, 5);
                             <th style="padding: 15px; text-align: center;">Responses</th>
                             <th style="padding: 15px; text-align: center;">Avg. Score</th>
                             <th style="padding: 15px; text-align: center;">Rating</th>
+                            <th style="padding: 15px; text-align: center;">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($teacher_results as $tr): ?>
                             <tr style="border-bottom: 1px solid #eee;">
                                 <td style="padding: 15px;">
-                                    <strong><?php echo htmlspecialchars($tr['full_name']); ?></strong>
+                                    <strong><a href="teacher-report-details.php?teacher_id=<?php echo $tr['teacher_id']; ?>" style="text-decoration: none; color: inherit;"><?php echo htmlspecialchars($tr['full_name']); ?></a></strong>
                                 </td>
                                 <td style="padding: 15px;"><?php echo htmlspecialchars($tr['dept_name'] ?? 'N/A'); ?></td>
                                 <td style="padding: 15px; text-align: center;"><?php echo $tr['response_count']; ?></td>
@@ -261,11 +262,14 @@ $needs_improvement = array_slice($needs_improvement, 0, 5);
                                     }
                                     ?>
                                 </td>
+                                <td style="padding: 15px; text-align: center;">
+                                    <a href="teacher-report-details.php?teacher_id=<?php echo $tr['teacher_id']; ?>" class="action-btn" style="background: var(--primary-color); color: white; text-decoration: none; padding: 6px 12px; font-size: 12px; border-radius: 4px;">View</a>
+                                </td>
                             </tr>
                         <?php endforeach; ?>
                         <?php if (empty($teacher_results)): ?>
                             <tr>
-                                <td colspan="5" style="padding: 30px; text-align: center; color: #666;">
+                                <td colspan="6" style="padding: 30px; text-align: center; color: #666;">
                                     No teacher data available. Make sure teachers are assigned to classes and evaluations are submitted.
                                 </td>
                             </tr>
