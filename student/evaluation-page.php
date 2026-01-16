@@ -26,7 +26,8 @@ if (!$class_id) {
 // Get class, teacher, and course information
 $class_query = "
     SELECT cl.id, cl.name as class_name, u.user_id, u.full_name as teacher_name, u.email,
-           co.course_code, co.name as course_name, d.name as department_name
+           co.course_code, co.name as course_name, d.name as department_name,
+           u.id as teacher_id_pk, co.id as course_id_pk
     FROM classes cl
     JOIN users u ON cl.teacher_id = u.id
     JOIN courses co ON cl.course_id = co.id
@@ -107,13 +108,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($evaluation_period)) {
         // Insert evaluation record
         $insert_eval_query = "
             INSERT INTO evaluations
-            (student_id, class_id, evaluation_period_id, is_submitted, submitted_at)
-            VALUES (:student_id, :class_id, :period_id, 1, NOW())
+            (student_id, class_id, teacher_id, course_id, evaluation_period_id, is_submitted, submitted_at)
+            VALUES (:student_id, :class_id, :teacher_id, :course_id, :period_id, 1, NOW())
         ";
 
         $stmt = $db->prepare($insert_eval_query);
         $stmt->bindParam(':student_id', $user_id);
         $stmt->bindParam(':class_id', $class_id);
+        $stmt->bindParam(':teacher_id', $class_info['teacher_id_pk']);
+        $stmt->bindParam(':course_id', $class_info['course_id_pk']);
         $stmt->bindParam(':period_id', $evaluation_period['id']);
         $stmt->execute();
 
@@ -164,6 +167,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($evaluation_period)) {
     } catch (Exception $e) {
         $db->rollback();
         $form_error = "Error submitting evaluation: " . $e->getMessage();
+        // Temporary Debugging
+        echo "<div style='background:red;color:white;padding:20px;position:fixed;top:0;left:0;z-index:9999;'>DEBUG ERROR: " . htmlspecialchars($e->getMessage()) . "</div>";
     }
 }
 ?>
