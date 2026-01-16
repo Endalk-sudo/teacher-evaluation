@@ -258,29 +258,6 @@ $recent_evals = $db->query("
     <link rel="stylesheet" href="evaluations.css">
     <link rel="stylesheet" href="../includes/form-validator.css">
     <title>Admin - Evaluations Management</title>
-    <style>
-        #evaluation-modal-content {
-            background-color: white;
-            padding: 30px;
-            border-radius: 8px;
-            width: 100%;
-            /* max-width: 500px; */
-            position: relative;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            animation: slideDown 0.3s ease;
-        }
-
-        #evaluation-period-textarea {
-            width: 100%;
-            padding: 0.8rem;
-            border: 1px solid var(--light-gray);
-            border-radius: 4px;
-            font-family: inherit;
-            font-size: 0.9rem;
-            resize: vertical;
-            margin-bottom: 1rem;
-        }
-    </style>
 </head>
 
 <body>
@@ -316,7 +293,7 @@ $recent_evals = $db->query("
 
             <!-- Tab Content: Evaluation Periods -->
             <div id="periods" class="tab-content active">
-                <div class="section-header" style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <div class="section-header">
                     <h2>Evaluation Periods</h2>
                     <button id="create-period-btn" class="primary-btn">+ Create New Period</button>
                 </div>
@@ -402,7 +379,7 @@ $recent_evals = $db->query("
 
             <!-- Tab Content: Criteria -->
             <div id="criteria" class="tab-content">
-                <div class="section-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <div class="section-header">
                     <div>
                         <h2>Evaluation Criteria</h2>
                         <p>These criteria form the standard evaluation form used by students.</p>
@@ -413,20 +390,20 @@ $recent_evals = $db->query("
                     </div>
                 </div>
 
-                <div class="evaluation-criteria-list" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 20px; margin-top: 20px;">
+                <div class="evaluation-criteria-list">
                     <?php foreach ($criteria as $c): ?>
-                        <div class="evaluation-criteria-card" style="background: white; padding: 20px; border-radius: 8px; border: 1px solid #ddd; position: relative;">
+                        <div class="evaluation-criteria-card">
                             <div style="display: flex; justify-content: space-between; align-items: start;">
                                 <div>
                                     <span style="font-size: 12px; color: #666; text-transform: uppercase;">Criteria #<?php echo $c['order_number']; ?></span>
-                                    <h3 style="margin: 8px 0; color: #333;"><?php echo htmlspecialchars($c['title']); ?></h3>
+                                    <h3><?php echo htmlspecialchars($c['title']); ?></h3>
                                 </div>
                                 <div style="color: #ffc107;">
                                     <?php for ($i = 0; $i < 5; $i++): ?>★<?php endfor; ?>
                                 </div>
                             </div>
-                            <p style="font-size: 14px; color: #555; margin-top: 10px; line-height: 1.5;"><?php echo htmlspecialchars($c['description']); ?></p>
-                            <div style="margin-top: 15px; display: flex; gap: 10px;">
+                            <p><?php echo htmlspecialchars($c['description']); ?></p>
+                            <div class="card-actions">
                                 <button class="action-btn edit-criteria-btn"
                                     data-id="<?php echo $c['id']; ?>"
                                     data-title="<?php echo htmlspecialchars($c['title']); ?>"
@@ -490,8 +467,8 @@ $recent_evals = $db->query("
 
     <!-- Create Period Modal -->
     <div id="create-period-modal" class="modal">
-        <div class="modal-content" id="evaluation-modal-content">
-            <span class="close-modal" style="float: right; cursor: pointer; font-size: 24px;">&times;</span>
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
             <h2>Create Evaluation Period</h2>
 
             <form id="create-period-form" method="POST">
@@ -511,7 +488,7 @@ $recent_evals = $db->query("
                     </select>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div class="form-grid">
                     <div class="form-group">
                         <label>Start Date & Time</label>
                         <input type="datetime-local" name="start_date" id="period-start" required>
@@ -524,22 +501,20 @@ $recent_evals = $db->query("
 
                 <div class="form-group">
                     <label>Description (Optional)</label>
-                    <textarea id="evaluation-period-textarea" name="description" rows="2" placeholder="Additional notes about this evaluation period"></textarea>
+                    <textarea name="description" rows="3" placeholder="Additional notes about this evaluation period"></textarea>
                 </div>
 
-                <div class="form-actions" style="margin-top: 20px;">
-                    <button type="submit" class="primary-btn" style="width: 100%;">Create Period</button>
+                <div class="form-actions">
+                    <button type="submit" class="submit-btn">Create Period</button>
                 </div>
             </form>
         </div>
     </div>
 
-
-
     <!-- Edit Period Modal -->
-    <div id="edit-period-modal" class="modal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
-        <div class="modal-content" style="background: white; padding: 20px; border-radius: 8px; width: 500px; max-width: 90%;">
-            <span class="close-edit-modal" style="float: right; cursor: pointer; font-size: 24px;">&times;</span>
+    <div id="edit-period-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
             <h2>Edit Evaluation Period</h2>
             <form id="edit-period-form" method="POST">
                 <input type="hidden" name="action" value="update_period">
@@ -548,7 +523,7 @@ $recent_evals = $db->query("
                     <label>Period Name</label>
                     <input type="text" name="name" id="edit-period-name" required>
                 </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div class="form-grid">
                     <div class="form-group">
                         <label>Start Date & Time</label>
                         <input type="datetime-local" name="start_date" id="edit-period-start" required>
@@ -560,24 +535,24 @@ $recent_evals = $db->query("
                 </div>
                 <div class="form-group">
                     <label>Description (Optional)</label>
-                    <textarea name="description" id="edit-period-desc" rows="2"></textarea>
+                    <textarea name="description" id="edit-period-desc" rows="3"></textarea>
                 </div>
-                <div class="form-actions" style="margin-top: 20px;">
-                    <button type="submit" class="primary-btn" style="width: 100%;">Save Changes</button>
+                <div class="form-actions">
+                    <button type="submit" class="submit-btn">Save Changes</button>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- Delete Period Modal -->
-    <div id="delete-period-modal" class="modal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
-        <div class="modal-content" style="background: white; padding: 20px; border-radius: 8px; width: 400px; max-width: 90%;">
+    <div id="delete-period-modal" class="modal">
+        <div class="modal-content">
             <h2 style="color: #dc3545;">Confirm Delete</h2>
             <p id="delete-period-message"></p>
             <form id="delete-period-form" method="POST">
                 <input type="hidden" name="action" value="delete_period">
                 <input type="hidden" name="id" id="delete-period-id">
-                <div class="form-actions" style="display: flex; gap: 10px; margin-top: 20px;">
+                <div class="form-actions">
                     <button type="button" class="action-btn" onclick="document.getElementById('delete-period-modal').style.display='none'">Cancel</button>
                     <button type="submit" class="action-btn danger" style="background: #dc3545; color: white;">Delete</button>
                 </div>
@@ -586,9 +561,9 @@ $recent_evals = $db->query("
     </div>
 
     <!-- Add Criteria Modal -->
-    <div id="add-criteria-modal" class="modal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
-        <div class="modal-content" style="background: white; padding: 20px; border-radius: 8px; width: 500px; max-width: 90%;">
-            <span class="close-add-criteria-modal" style="float: right; cursor: pointer; font-size: 24px;">&times;</span>
+    <div id="add-criteria-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
             <h2>Add New Criteria</h2>
             <form method="POST">
                 <input type="hidden" name="action" value="create_criteria">
@@ -598,22 +573,24 @@ $recent_evals = $db->query("
                 </div>
                 <div class="form-group">
                     <label>Description</label>
-                    <textarea name="description" rows="3" required placeholder="Detailed description of the criteria"></textarea>
+                    <textarea name="description" rows="4" required placeholder="Detailed description of criteria"></textarea>
                 </div>
                 <div class="form-group">
-                    <label><input type="checkbox" name="is_required" checked> Required</label>
+                    <label>
+                        <input type="checkbox" name="is_required" checked> Required
+                    </label>
                 </div>
-                <div class="form-actions" style="margin-top: 20px;">
-                    <button type="submit" class="primary-btn" style="width: 100%;">Add Criteria</button>
+                <div class="form-actions">
+                    <button type="submit" class="submit-btn">Add Criteria</button>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- Edit Criteria Modal -->
-    <div id="edit-criteria-modal" class="modal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
-        <div class="modal-content" style="background: white; padding: 20px; border-radius: 8px; width: 500px; max-width: 90%;">
-            <span class="close-edit-criteria-modal" style="float: right; cursor: pointer; font-size: 24px;">&times;</span>
+    <div id="edit-criteria-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
             <h2>Edit Criteria</h2>
             <form id="edit-criteria-form" method="POST">
                 <input type="hidden" name="action" value="update_criteria">
@@ -624,31 +601,33 @@ $recent_evals = $db->query("
                 </div>
                 <div class="form-group">
                     <label>Description</label>
-                    <textarea name="description" id="edit-criteria-description" rows="3" required></textarea>
+                    <textarea name="description" id="edit-criteria-description" rows="4" required></textarea>
                 </div>
                 <div class="form-group">
                     <label>Order Number</label>
                     <input type="number" name="order_number" id="edit-criteria-order" min="1" required>
                 </div>
                 <div class="form-group">
-                    <label><input type="checkbox" name="is_required" id="edit-criteria-required"> Required</label>
+                    <label>
+                        <input type="checkbox" name="is_required" id="edit-criteria-required"> Required
+                    </label>
                 </div>
-                <div class="form-actions" style="margin-top: 20px;">
-                    <button type="submit" class="primary-btn" style="width: 100%;">Save Changes</button>
+                <div class="form-actions">
+                    <button type="submit" class="submit-btn">Save Changes</button>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- Delete Criteria Modal -->
-    <div id="delete-criteria-modal" class="modal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
-        <div class="modal-content" style="background: white; padding: 20px; border-radius: 8px; width: 400px; max-width: 90%;">
+    <div id="delete-criteria-modal" class="modal">
+        <div class="modal-content">
             <h2 style="color: #dc3545;">Confirm Delete</h2>
             <p id="delete-criteria-message"></p>
             <form id="delete-criteria-form" method="POST">
                 <input type="hidden" name="action" value="delete_criteria">
                 <input type="hidden" name="id" id="delete-criteria-id">
-                <div class="form-actions" style="display: flex; gap: 10px; margin-top: 20px;">
+                <div class="form-actions">
                     <button type="button" class="action-btn" onclick="document.getElementById('delete-criteria-modal').style.display='none'">Cancel</button>
                     <button type="submit" class="action-btn danger" style="background: #dc3545; color: white;">Delete</button>
                 </div>
@@ -672,10 +651,19 @@ $recent_evals = $db->query("
                 });
             });
 
+            // Helper to close modals on outside click
+            const closeModalsOnOutsideClick = (modal) => {
+                window.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        modal.style.display = 'none';
+                    }
+                });
+            };
+
             // Create Period Modal
             const createModal = document.getElementById('create-period-modal');
             const createBtn = document.getElementById('create-period-btn');
-            const closeCreateBtn = document.querySelector('.close-modal');
+            const closeCreateBtn = createModal.querySelector('.close-modal');
 
             if (createBtn) {
                 createBtn.addEventListener('click', () => createModal.style.display = 'flex');
@@ -683,10 +671,11 @@ $recent_evals = $db->query("
             if (closeCreateBtn) {
                 closeCreateBtn.addEventListener('click', () => createModal.style.display = 'none');
             }
+            closeModalsOnOutsideClick(createModal);
 
             // Edit Period Modal
             const editModal = document.getElementById('edit-period-modal');
-            const closeEditBtn = document.querySelector('.close-edit-modal');
+            const closeEditBtn = editModal.querySelector('.close-modal');
 
             document.querySelectorAll('.edit-period-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
@@ -698,11 +687,13 @@ $recent_evals = $db->query("
                     editModal.style.display = 'flex';
                 });
             });
-
-            closeEditBtn.addEventListener('click', () => editModal.style.display = 'none');
+            if (closeEditBtn) {
+                closeEditBtn.addEventListener('click', () => editModal.style.display = 'none');
+            }
+            closeModalsOnOutsideClick(editModal);
 
             // Delete Period Modal
-            const deleteModal = document.getElementById('delete-period-modal');
+            const deletePeriodModal = document.getElementById('delete-period-modal');
 
             document.querySelectorAll('.delete-period-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
@@ -715,9 +706,10 @@ $recent_evals = $db->query("
                         document.getElementById('delete-period-message').innerHTML =
                             `Are you sure you want to delete <strong>${btn.dataset.name}</strong>?`;
                     }
-                    deleteModal.style.display = 'flex';
+                    deletePeriodModal.style.display = 'flex';
                 });
             });
+            closeModalsOnOutsideClick(deletePeriodModal);
 
             // Criteria Modals
             const addCriteriaModal = document.getElementById('add-criteria-modal');
@@ -725,8 +717,8 @@ $recent_evals = $db->query("
             const deleteCriteriaModal = document.getElementById('delete-criteria-modal');
 
             const addCriteriaBtn = document.getElementById('add-criteria-btn');
-            const closeAddCriteriaBtn = document.querySelector('.close-add-criteria-modal');
-            const closeEditCriteriaBtn = document.querySelector('.close-edit-criteria-modal');
+            const closeAddCriteriaBtn = addCriteriaModal.querySelector('.close-modal');
+            const closeEditCriteriaBtn = editCriteriaModal.querySelector('.close-modal');
 
             if (addCriteriaBtn) {
                 addCriteriaBtn.addEventListener('click', () => addCriteriaModal.style.display = 'flex');
@@ -734,9 +726,12 @@ $recent_evals = $db->query("
             if (closeAddCriteriaBtn) {
                 closeAddCriteriaBtn.addEventListener('click', () => addCriteriaModal.style.display = 'none');
             }
+            closeModalsOnOutsideClick(addCriteriaModal);
+
             if (closeEditCriteriaBtn) {
                 closeEditCriteriaBtn.addEventListener('click', () => editCriteriaModal.style.display = 'none');
             }
+            closeModalsOnOutsideClick(editCriteriaModal);
 
             document.querySelectorAll('.edit-criteria-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
@@ -757,15 +752,7 @@ $recent_evals = $db->query("
                     deleteCriteriaModal.style.display = 'flex';
                 });
             });
-
-            window.addEventListener('click', (e) => {
-                if (e.target === createModal) createModal.style.display = 'none';
-                if (e.target === editModal) editModal.style.display = 'none';
-                if (e.target === deleteModal) deleteModal.style.display = 'none';
-                if (e.target === addCriteriaModal) addCriteriaModal.style.display = 'none';
-                if (e.target === editCriteriaModal) editCriteriaModal.style.display = 'none';
-                if (e.target === deleteCriteriaModal) deleteCriteriaModal.style.display = 'none';
-            });
+            closeModalsOnOutsideClick(deleteCriteriaModal);
         });
     </script>
     <script src="../includes/form-validator.js"></script>
@@ -814,7 +801,7 @@ $recent_evals = $db->query("
                         endInput.style.borderColor = '#ef4444';
                     } else {
                         endInput.setCustomValidity('');
-                        endInput.style.borderColor = '#e5e7eb';
+                        endInput.style.borderColor = '';
                     }
                 });
                 endInput.addEventListener('change', function() {
@@ -823,7 +810,7 @@ $recent_evals = $db->query("
                         this.style.borderColor = '#ef4444';
                     } else {
                         this.setCustomValidity('');
-                        this.style.borderColor = '#e5e7eb';
+                        this.style.borderColor = '';
                     }
                 });
             }

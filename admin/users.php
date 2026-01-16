@@ -442,7 +442,8 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
                     <label>Password <small>(Leave empty for default: password123)</small></label>
                     <input type="password" name="password" id="form-password" placeholder="Enter password or leave empty" minlength="6">
                 </div>
-                <div class="form-group">
+                <!-- Added id="dept-group" for dynamic visibility -->
+                <div class="form-group" id="dept-group">
                     <label>Department</label>
                     <select name="department" id="form-dept">
                         <option value="">Select Department</option>
@@ -526,10 +527,30 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
             const roleSelect = document.getElementById('form-role');
             const sectionGroup = document.getElementById('section-group');
             const academicYearGroup = document.getElementById('academic-year-group');
+            const deptGroup = document.getElementById('dept-group');
+            const idInput = document.getElementById('form-user-id-str');
 
+            // Dynamic Form Logic
             function toggleFields(role) {
-                sectionGroup.style.display = (role === 'student') ? 'block' : 'none';
-                academicYearGroup.style.display = (role === 'student') ? 'block' : 'none';
+                if (role === 'student') {
+                    // Student fields
+                    sectionGroup.style.display = 'block';
+                    academicYearGroup.style.display = 'block';
+                    deptGroup.style.display = 'block';
+                    idInput.placeholder = "e.g. STU-1001";
+                } else if (role === 'teacher') {
+                    // Teacher fields
+                    sectionGroup.style.display = 'none';
+                    academicYearGroup.style.display = 'none';
+                    deptGroup.style.display = 'block';
+                    idInput.placeholder = "e.g. TEA-2001";
+                } else {
+                    // Admin fields
+                    sectionGroup.style.display = 'none';
+                    academicYearGroup.style.display = 'none';
+                    deptGroup.style.display = 'none';
+                    idInput.placeholder = "e.g. ADM-9001";
+                }
             }
 
             roleSelect.addEventListener('change', () => toggleFields(roleSelect.value));
@@ -538,6 +559,7 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
                 document.getElementById('modal-title').textContent = 'Add New User';
                 document.getElementById('form-user-id-pk').value = '';
                 document.getElementById('user-form').reset();
+                // Reset role to default student placeholder logic
                 toggleFields('student');
                 modal.style.display = 'flex';
             });
@@ -561,7 +583,10 @@ $admins = $admins_stmt->fetchAll(PDO::FETCH_ASSOC);
                     document.getElementById('form-section').value = btn.dataset.section || '';
                     document.getElementById('form-academic-year').value = btn.dataset.academicYear || '';
                     document.getElementById('form-status').value = btn.dataset.status;
+
+                    // Apply visibility logic based on current user role
                     toggleFields(btn.dataset.role);
+
                     modal.style.display = 'flex';
                 });
             });
