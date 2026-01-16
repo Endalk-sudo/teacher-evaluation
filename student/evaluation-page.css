@@ -234,27 +234,42 @@
 .rating-stars {
     display: flex;
     align-items: center;
-    gap: 5px;
-    margin-top: 10px;
+    gap: 8px;
+    margin-top: 15px;
 }
 
+/* Aggressively hide radio buttons but keep them functional */
 .rating-stars input[type="radio"] {
-    display: none;
+    appearance: none;
+    -webkit-appearance: none;
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
 }
 
 .rating-stars label.star {
-    font-size: 2rem;
+    font-size: 2.5rem; /* Larger stars */
     color: #e2e8f0;
     cursor: pointer;
-    transition: color 0.2s, transform 0.1s;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    line-height: 1;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    user-select: none;
+    padding: 0 2px;
 }
 
 .rating-stars label.star:hover {
-    transform: scale(1.1);
+    transform: scale(1.2) translateY(-2px);
+    color: #fcd34d; /* Amber-300 on hover */
+    filter: drop-shadow(0 4px 6px rgba(251, 191, 36, 0.3));
 }
 
 .rating-stars label.star.active {
-    color: #fbbf24; /* Amber-400 */
+    color: #f59e0b; /* Amber-500 for active */
+    filter: drop-shadow(0 2px 4px rgba(245, 158, 11, 0.2));
 }
 
 /* N/A Option */
