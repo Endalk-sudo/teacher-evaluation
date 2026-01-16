@@ -62,7 +62,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
-
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -89,61 +88,67 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
 
             <?php if ($message): ?>
-                <div class="alert alert-success" style="background: #d4edda; color: #155724; padding: 10px; margin-bottom: 20px; border-radius: 4px;">
+                <div class="alert alert-success">
                     <?php echo $message; ?>
                 </div>
             <?php endif; ?>
             <?php if ($error): ?>
-                <div class="alert alert-danger" style="background: #f8d7da; color: #721c24; padding: 10px; margin-bottom: 20px; border-radius: 4px;">
+                <div class="alert alert-danger">
                     <?php echo $error; ?>
                 </div>
             <?php endif; ?>
 
-            <div class="settings-container" style="max-width: 600px; margin: 0 auto;">
+            <div class="settings-wrapper">
+
                 <!-- Profile Information -->
-                <div class="settings-card" style="background: white; padding: 20px; border-radius: 8px; border: 1px solid #ddd; margin-bottom: 20px;">
-                    <h2 style="margin-bottom: 20px; color: #333;">Profile Information</h2>
+                <div class="settings-card">
+                    <h2>Profile Information</h2>
                     <form method="POST">
-                        <div class="form-group" style="margin-bottom: 15px;">
-                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">User ID</label>
-                            <input type="text" value="<?php echo htmlspecialchars($user['user_id']); ?>" readonly style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; background: #f8f9fa;">
+                        <div class="form-group">
+                            <label>User ID</label>
+                            <input type="text" value="<?php echo htmlspecialchars($user['user_id']); ?>" readonly>
                         </div>
-                        <div class="form-group" style="margin-bottom: 15px;">
-                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Full Name</label>
-                            <input type="text" name="full_name" value="<?php echo htmlspecialchars($user['full_name']); ?>" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" name="full_name" value="<?php echo htmlspecialchars($user['full_name']); ?>" required>
                         </div>
-                        <div class="form-group" style="margin-bottom: 15px;">
-                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Email Address</label>
-                            <input type="email" name="email" value="<?php echo htmlspecialchars($user['email']); ?>" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        <div class="form-group">
+                            <label>Email Address</label>
+                            <input type="email" name="email" value="<?php echo htmlspecialchars($user['email']); ?>" required>
                         </div>
-                        <div class="form-group" style="margin-bottom: 15px;">
-                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Role</label>
-                            <input type="text" value="Administrator" readonly style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; background: #f8f9fa;">
+                        <div class="form-group">
+                            <label>Role</label>
+                            <input type="text" value="Administrator" readonly>
                         </div>
-                        <button type="submit" name="update_profile" class="primary-btn" style="width: 100%;">Update Profile</button>
+                        <div class="form-actions">
+                            <button type="submit" name="update_profile" class="primary-btn">Update Profile</button>
+                        </div>
                     </form>
                 </div>
 
                 <!-- Change Password -->
-                <div class="settings-card" style="background: white; padding: 20px; border-radius: 8px; border: 1px solid #ddd;">
-                    <h2 style="margin-bottom: 20px; color: #333;">Change Password</h2>
+                <div class="settings-card">
+                    <h2>Change Password</h2>
                     <form method="POST">
-                        <div class="form-group" style="margin-bottom: 15px;">
-                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Current Password</label>
-                            <input type="password" name="current_password" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        <div class="form-group">
+                            <label>Current Password</label>
+                            <input type="password" name="current_password" required>
                         </div>
-                        <div class="form-group" style="margin-bottom: 15px;">
-                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">New Password</label>
-                            <input type="password" name="new_password" required minlength="6" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        <div class="form-group">
+                            <label>New Password</label>
+                            <input type="password" name="new_password" required minlength="6">
                         </div>
-                        <div class="form-group" style="margin-bottom: 15px;">
-                            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Confirm New Password</label>
-                            <input type="password" name="confirm_password" required minlength="6" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        <div class="form-group">
+                            <label>Confirm New Password</label>
+                            <input type="password" name="confirm_password" required minlength="6">
                         </div>
-                        <button type="submit" name="change_password" class="primary-btn" style="width: 100%; background: #28a745;">Change Password</button>
+                        <div class="form-actions">
+                            <button type="submit" name="change_password" class="primary-btn">Change Password</button>
+                        </div>
                     </form>
                 </div>
             </div>
+
         </main>
     </section>
 
