@@ -1,31 +1,69 @@
-/* Register Page Styles */
+/* --- REGISTER PAGE STYLES (Black & Off-White Theme) --- */
+
 :root {
     --primary-black: #000000;
-    --primary-black-hover: #333333;
-    --bg-gray: #f8fafc;
-    --text-slate-900: #0f172a;
-    --text-slate-600: #475569;
+    --primary-hover: #333333;
+    --bg-body: #f3f4f6;
+    --bg-card: #ffffff;
+    --text-main: #1e293b;
+    --text-secondary: #64748b;
+    --border-color: #e2e8f0;
+    --focus-shadow: 0 0 0 3px rgba(0, 0, 0, 0.05);
     --error-red: #ef4444;
     --success-green: #10b981;
 }
 
-.register-main {
+body {
+    background-color: var(--bg-body);
+    color: var(--text-main);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    margin: 0;
+    padding: 0;
     min-height: 100vh;
     display: flex;
+    flex-direction: column;
+}
+
+/* Header (Same as Login) */
+.header-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 20px 40px;
+    z-index: 50;
+    background: transparent;
+    display: flex;
+    justify-content: flex-start;
+}
+
+.app-logo {
+    text-decoration: none;
+    color: var(--primary-black);
+    font-size: 1.5rem;
+    font-weight: 800;
+    display: flex;
     align-items: center;
+    gap: 10px;
+}
+
+/* Main Layout */
+.register-main {
+    display: flex;
     justify-content: center;
-    background-color: var(--bg-gray);
+    align-items: center;
+    flex: 1;
     padding: 60px 20px;
 }
 
 .register-container {
-    background: white;
-    padding: 50px;
-    border-radius: 32px;
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.04), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+    background-color: var(--bg-card);
+    padding: 3rem;
+    border-radius: 16px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
     width: 100%;
     max-width: 800px;
-    border: 1px solid rgba(226, 232, 240, 0.5);
+    border: 1px solid var(--border-color);
     animation: slideUp 0.5s ease-out;
 }
 
@@ -41,72 +79,107 @@
 }
 
 .register-container h1 {
-    font-size: 2.25rem;
+    font-size: 2rem;
     font-weight: 800;
-    color: var(--text-slate-900);
-    margin-bottom: 8px;
+    color: var(--primary-black);
+    margin-bottom: 0.5rem;
     text-align: center;
 }
 
 .subtitle {
     text-align: center;
-    color: var(--text-slate-600);
-    margin-bottom: 40px;
+    color: var(--text-secondary);
+    margin-bottom: 2rem;
+    font-size: 1rem;
 }
 
+/* Alerts */
+.alert {
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    margin-bottom: 2rem;
+    font-weight: 500;
+    text-align: center;
+}
+
+.alert-error {
+    background-color: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+.alert-success {
+    background-color: #f0fdf4;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+    text-align: center;
+}
+
+.alert a {
+    color: var(--primary-black);
+    text-decoration: underline;
+    font-weight: 700;
+}
+
+/* Form Grid */
 .form-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 24px;
-    margin-bottom: 24px;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
 }
 
+/* Full Width Fields */
 .input-field {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    margin-bottom: 1.5rem;
 }
 
 .input-field label {
+    display: block;
+    margin-bottom: 0.5rem;
     font-size: 0.9rem;
-    font-weight: 700;
-    color: var(--text-slate-900);
+    font-weight: 600;
+    color: var(--text-main);
 }
 
 .input-field input,
 .input-field select {
-    padding: 14px 18px;
-    border: 2px solid #e2e8f0;
-    border-radius: 12px;
+    width: 100%;
+    padding: 12px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
     font-size: 1rem;
-    transition: all 0.2s;
+    background-color: #fff;
+    color: var(--text-main);
+    transition: all 0.2s ease;
 }
 
 .input-field input:focus,
 .input-field select:focus {
     outline: none;
     border-color: var(--primary-black);
-    box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.05);
+    box-shadow: var(--focus-shadow);
 }
 
+/* Password Container */
 .password-container {
     position: relative;
 }
 
 .password-container input {
-    padding-right: 50px; /* Space for the button */
+    padding-right: 50px;
 }
 
 .password-toggle {
     position: absolute;
-    right: 15px;
+    right: 12px;
     top: 50%;
     transform: translateY(-50%);
     background: none;
     border: none;
     cursor: pointer;
     font-size: 1.2rem;
-    color: var(--text-slate-600);
+    color: var(--text-secondary);
     transition: color 0.2s;
 }
 
@@ -114,29 +187,33 @@
     color: var(--primary-black);
 }
 
+/* Submit Button */
 .register-btn {
     width: 100%;
-    background: var(--primary-black);
-    color: white;
     padding: 16px;
-    border-radius: 14px;
+    background-color: var(--primary-black);
+    color: white;
+    border: none;
+    border-radius: 8px;
     font-size: 1.1rem;
     font-weight: 700;
-    border: none;
     cursor: pointer;
-    transition: all 0.2s;
-    margin-top: 20px;
+    transition: all 0.2s ease;
+    margin-top: 1rem;
 }
 
 .register-btn:hover {
-    background: var(--primary-black-hover);
+    background-color: #333;
     transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
 }
 
+/* Link */
 .login-link {
     text-align: center;
-    margin-top: 24px;
-    color: var(--text-slate-600);
+    margin-top: 1.5rem;
+    font-size: 0.95rem;
+    color: var(--text-secondary);
 }
 
 .login-link a {
@@ -145,32 +222,19 @@
     text-decoration: none;
 }
 
-.alert {
-    padding: 20px;
-    border-radius: 12px;
-    margin-bottom: 30px;
-    font-weight: 600;
+.login-link a:hover {
+    text-decoration: underline;
 }
 
-.alert-error {
-    background: #fef2f2;
-    color: var(--error-red);
-    border: 1px solid #fee2e2;
-}
-
-.alert-success {
-    background: #f0fdf4;
-    color: var(--success-green);
-    border: 1px solid #dcfce7;
-    text-align: center;
-}
-
-@media (max-width: 640px) {
+/* Responsive */
+@media (max-width: 768px) {
+    .register-container {
+        padding: 2rem;
+    }
     .form-grid {
         grid-template-columns: 1fr;
     }
-
-    .register-container {
-        padding: 30px 20px;
+    .register-main {
+        padding: 40px 10px;
     }
 }

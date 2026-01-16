@@ -4,11 +4,11 @@ require_once '../backend/config.php';
 $database = new Database();
 $db = $database->getConnection();
 
-// Fetch departments for the dropdown
+// Fetch departments for dropdown
 $dept_stmt = $db->query("SELECT id, name FROM departments ORDER BY name");
 $departments = $dept_stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// Fetch sections for the dropdown
+// Fetch sections for dropdown
 $sect_stmt = $db->query("SELECT id, name FROM sections ORDER BY name");
 $sections = $sect_stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -24,12 +24,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $role = $_POST['role'] ?? 'student';
     $department_id = $_POST['department_id'] ?? null;
     $section_id = $_POST['section_id'] ?? null;
-    $user_id_val = trim($_POST['user_id'] ?? ''); // Student/Teacher ID
+    $user_id_val = trim($_POST['user_id'] ?? '');
 
     if (empty($full_name) || empty($username) || empty($email) || empty($password) || empty($user_id_val)) {
         $error = "All fields are required.";
     } elseif ($password !== $confirm_password) {
         $error = "Passwords do not match.";
+    } elseif (strlen($password) < 6) {
+        $error = "Password must be at least 6 characters.";
     } else {
         // Check if username or email already exists
         $check_stmt = $db->prepare("SELECT id FROM users WHERE username = :username OR email = :email OR user_id = :user_id");
@@ -42,10 +44,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $error = "Username, Email, or ID already exists.";
         } else {
             $password_hash = password_hash($password, PASSWORD_DEFAULT);
-            $status = 'pending'; // New accounts must be approved
+            $status = 'pending'; // New accounts require approval (optional logic)
 
             $insert_query = "INSERT INTO users (user_id, username, full_name, email, password_hash, role, department_id, section_id, status) 
-                            VALUES (:user_id, :username, :full_name, :email, :password_hash, :role, :department_id, :section_id, :status)";
+                            VALUES (:user_id, :username, :full_name, :email, :password_hash, :role, :dept_id, :section_id, :status)";
 
             $insert_stmt = $db->prepare($insert_query);
             $insert_stmt->bindParam(':user_id', $user_id_val);
@@ -54,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $insert_stmt->bindParam(':email', $email);
             $insert_stmt->bindParam(':password_hash', $password_hash);
             $insert_stmt->bindParam(':role', $role);
-            $insert_stmt->bindParam(':department_id', $department_id);
+            $insert_stmt->bindParam(':dept_id', $department_id);
             $insert_stmt->bindParam(':section_id', $section_id);
             $insert_stmt->bindParam(':status', $status);
 
@@ -67,7 +69,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     }
 }
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -82,7 +83,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 <body>
     <header class="header-container">
         <div class="logo">
-            <a href="../index.php" class="app-logo">🎓 T-E System</a>
+            <a href="../index.php" class="app-logo">
+                🎓 T-E System
+            </a>
         </div>
     </header>
 
@@ -92,34 +95,43 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             <p class="subtitle">Join the modern evaluation system</p>
 
             <?php if ($error): ?>
-                <div class="alert alert-error"><?php echo htmlspecialchars($error); ?></div>
+                <div class="alert alert-error">
+                    <?php echo htmlspecialchars($error); ?>
+                </div>
             <?php endif; ?>
 
             <?php if ($success): ?>
                 <div class="alert alert-success">
                     <?php echo htmlspecialchars($success); ?>
                     <br><br>
-                    <a href="login.php" class="btn btn-primary">Go to Login</a>
+                    <a href="login.php">Go to Login</a>
                 </div>
             <?php else: ?>
+
                 <form id="register-form" method="POST" action="">
                     <div class="form-grid">
                         <div class="input-field">
                             <label for="full_name">Full Name</label>
-                            <input type="text" id="full_name" name="full_name" required>
+                            <input type="text" id="full_name" name="full_name" required autocomplete="name">
                         </div>
                         <div class="input-field">
                             <label for="user_id">Institutional ID (e.g., ATR/1234/15)</label>
-                            <input type="text" id="user_id" name="user_id" required>
+                            <input type="text" id="user_id" name="user_id" required autocomplete="username">
                         </div>
+                    </div>
+
+                    <div class="form-grid">
                         <div class="input-field">
                             <label for="username">Username</label>
-                            <input type="text" id="username" name="username" required>
+                            <input type="text" id="username" name="username" required autocomplete="username">
                         </div>
                         <div class="input-field">
                             <label for="email">Institutional Email</label>
-                            <input type="email" id="email" name="email" required>
+                            <input type="email" id="email" name="email" required autocomplete="email">
                         </div>
+                    </div>
+
+                    <div class="form-grid">
                         <div class="input-field">
                             <label for="role">I am a...</label>
                             <select name="role" id="role" required>
@@ -136,7 +148,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="input-field" id="section-field">
+                    </div>
+
+                    <!-- Section: Only visible for Students -->
+                    <div class="form-grid" id="section-field-group">
+                        <div class="input-field">
                             <label for="section_id">Section</label>
                             <select name="section_id" id="section_id">
                                 <option value="">Select Section (Students only)</option>
@@ -145,20 +161,23 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                                 <?php endforeach; ?>
                             </select>
                         </div>
+                        <div class="input-field">
+                            <!-- Placeholder for grid balance or future fields -->
+                        </div>
                     </div>
 
                     <div class="form-grid">
                         <div class="input-field">
                             <label for="password">Password</label>
                             <div class="password-container">
-                                <input type="password" id="password" name="password" required>
+                                <input type="password" id="password" name="password" required autocomplete="new-password">
                                 <button type="button" class="password-toggle" data-target="password" aria-label="Toggle password visibility">👁️</button>
                             </div>
                         </div>
                         <div class="input-field">
                             <label for="confirm_password">Confirm Password</label>
                             <div class="password-container">
-                                <input type="password" id="confirm_password" name="confirm_password" required>
+                                <input type="password" id="confirm_password" name="confirm_password" required autocomplete="new-password">
                                 <button type="button" class="password-toggle" data-target="confirm_password" aria-label="Toggle password visibility">👁️</button>
                             </div>
                         </div>

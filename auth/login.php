@@ -79,7 +79,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     }
 }
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -88,8 +87,25 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="../style.css">
     <link rel="stylesheet" href="login-style.css">
-    <link rel="stylesheet" href="../includes/form-validator.css">
     <title>Login - Teacher Evaluation System</title>
+    <style>
+        /* Add shake animation keyframes */
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            25% {
+                transform: translateX(-5px);
+            }
+
+            75% {
+                transform: translateX(5px);
+            }
+        }
+    </style>
 </head>
 
 <body>
@@ -104,25 +120,30 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     <main class="login-main">
         <div class="login-container">
             <h1>Login to Your Account</h1>
+
             <?php if (isset($error)): ?>
                 <div class="error-message"><?php echo htmlspecialchars($error); ?></div>
             <?php endif; ?>
+
             <form id="login-form" method="POST" action="">
                 <div class="input-field">
                     <label for="username">Username:</label>
-                    <input type="text" id="username" name="username" value="<?php echo isset($_POST['username']) ? htmlspecialchars($_POST['username']) : ''; ?>" required>
+                    <input type="text" id="username" name="username" value="<?php echo isset($_POST['username']) ? htmlspecialchars($_POST['username']) : ''; ?>" required autocomplete="username">
                     <div class="error"></div>
                 </div>
+
                 <div class="input-field">
                     <label for="password">Password:</label>
                     <div class="password-container">
-                        <input type="password" id="password" name="password" required>
+                        <input type="password" id="password" name="password" required autocomplete="current-password">
                         <button type="button" class="password-toggle" data-target="password" aria-label="Toggle password visibility">👁️</button>
                     </div>
                     <div class="error"></div>
                 </div>
+
                 <button type="submit" class="login-btn">Login</button>
             </form>
+
             <p class="register-hint">Don't have an account? <a href="register.php">Register here</a></p>
 
             <div class="demo-tools">
@@ -130,13 +151,16 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 <p>Quick access for testing:</p>
                 <div class="demo-buttons">
                     <button type="button" class="demo-btn" onclick="quickLogin('admin', '123')">
-                        <span>Abebe Kebede</span><small>(Admin)</small>
+                        <span>Abebe Kebede</span>
+                        <small>(Admin)</small>
                     </button>
                     <button type="button" class="demo-btn" onclick="quickLogin('teacher', '123')">
-                        <span>Dawit Yohannes</span><small>(Teacher)</small>
+                        <span>Dawit Yohannes</span>
+                        <small>(Teacher)</small>
                     </button>
                     <button type="button" class="demo-btn" onclick="quickLogin('student', '123')">
-                        <span>Bereket Assefa</span><small>(Student)</small>
+                        <span>Bereket Assefa</span>
+                        <small>(Student)</small>
                     </button>
                 </div>
                 <button type="button" class="seed-btn" id="seed-demo-btn">Initialize Demo Data</button>
@@ -148,20 +172,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     </main>
 
     <script src="../includes/form-validator.js"></script>
-    <script src="login-script.js?v=2"></script>
-    <script>
-        // Initialize form validation
-        new FormValidator('#login-form', {
-            username: [{
-                type: 'required',
-                message: 'Please enter your username'
-            }],
-            password: [{
-                type: 'required',
-                message: 'Please enter your password'
-            }]
-        });
-    </script>
+    <script src="login-script.js"></script>
 </body>
 
 </html>
