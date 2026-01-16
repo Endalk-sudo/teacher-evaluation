@@ -58,6 +58,11 @@ class FormValidator {
         if (field.type === 'email' && !fieldRules.some(r => r.type === 'email')) {
             fieldRules.push({ type: 'email', message: 'Please enter a valid email' });
         }
+
+        // Check data-match attribute (for password confirmation)
+        if (field.dataset.match && !fieldRules.some(r => r.type === 'match')) {
+            fieldRules.push({ type: 'match', value: field.dataset.match, message: 'Fields do not match' });
+        }
         
         // Check HTML5 minlength
         if (field.minLength > 0 && !fieldRules.some(r => r.type === 'minLength')) {

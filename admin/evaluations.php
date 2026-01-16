@@ -516,7 +516,7 @@ $recent_evals = $db->query("
         <div class="modal-content">
             <span class="close-modal">&times;</span>
             <h2>Edit Evaluation Period</h2>
-            <form id="edit-period-form" method="POST">
+            <form id="edit-period-form" method="POST" data-validate>
                 <input type="hidden" name="action" value="update_period">
                 <input type="hidden" name="id" id="edit-period-id">
                 <div class="form-group">
@@ -565,7 +565,7 @@ $recent_evals = $db->query("
         <div class="modal-content">
             <span class="close-modal">&times;</span>
             <h2>Add New Criteria</h2>
-            <form method="POST">
+            <form id="add-criteria-form" method="POST" data-validate>
                 <input type="hidden" name="action" value="create_criteria">
                 <div class="form-group">
                     <label>Title</label>
@@ -592,7 +592,7 @@ $recent_evals = $db->query("
         <div class="modal-content">
             <span class="close-modal">&times;</span>
             <h2>Edit Criteria</h2>
-            <form id="edit-criteria-form" method="POST">
+            <form id="edit-criteria-form" method="POST" data-validate>
                 <input type="hidden" name="action" value="update_criteria">
                 <input type="hidden" name="id" id="edit-criteria-id">
                 <div class="form-group">

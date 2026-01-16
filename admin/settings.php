@@ -71,6 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="../style.css?v=3">
     <link rel="stylesheet" href="users.css">
+    <link rel="stylesheet" href="../includes/form-validator.css">
     <title>Admin - Settings</title>
 </head>
 
@@ -103,7 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <!-- Profile Information -->
                 <div class="settings-card">
                     <h2>Profile Information</h2>
-                    <form method="POST">
+                    <form id="profile-form" method="POST" data-validate>
                         <div class="form-group">
                             <label>User ID</label>
                             <input type="text" value="<?php echo htmlspecialchars($user['user_id']); ?>" readonly>
@@ -129,7 +130,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <!-- Change Password -->
                 <div class="settings-card">
                     <h2>Change Password</h2>
-                    <form method="POST">
+                    <form id="password-form" method="POST" data-validate>
                         <div class="form-group">
                             <label>Current Password</label>
                             <input type="password" name="current_password" required>
@@ -140,7 +141,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </div>
                         <div class="form-group">
                             <label>Confirm New Password</label>
-                            <input type="password" name="confirm_password" required minlength="6">
+                            <input type="password" name="confirm_password" required minlength="6" data-match="new_password">
                         </div>
                         <div class="form-actions">
                             <button type="submit" name="change_password" class="primary-btn">Change Password</button>
@@ -153,6 +154,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </section>
 
     <?php include '../includes/footer.php'; ?>
+    <script src="../includes/form-validator.js"></script>
 </body>
 
 </html>
