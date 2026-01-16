@@ -58,7 +58,7 @@ foreach ($enrolled_classes as $course) {
 }
 
 // Get active evaluation period and deadline
-$period_stmt = $db->query("SELECT * FROM evaluation_periods WHERE status = 'active' LIMIT 1");
+$period_stmt = $db->query("SELECT * FROM evaluation_periods WHERE status = 'open' LIMIT 1");
 $active_period = $period_stmt->fetch(PDO::FETCH_ASSOC);
 
 $days_left = null;

@@ -64,7 +64,7 @@ if (!$is_enrolled) {
 }
 
 // Get active evaluation period
-$period_query = "SELECT id, name, start_date, end_date FROM evaluation_periods WHERE status = 'active' LIMIT 1";
+$period_query = "SELECT id, name, start_date, end_date FROM evaluation_periods WHERE status = 'open' LIMIT 1";
 $stmt = $db->prepare($period_query);
 $stmt->execute();
 $evaluation_period = $stmt->fetch(PDO::FETCH_ASSOC);
