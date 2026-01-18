@@ -44,7 +44,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $query = "INSERT INTO classes (name, teacher_id, course_id, section_id, semester, status, academic_year_id) VALUES (:name, :teacher_id, :course_id, :section_id, :semester, :status, NULL)";
                 $stmt = $db->prepare($query);
             }
-
             $stmt->bindParam(':name', $name);
             $stmt->bindParam(':teacher_id', $teacher_id);
             $stmt->bindParam(':course_id', $course_id);
